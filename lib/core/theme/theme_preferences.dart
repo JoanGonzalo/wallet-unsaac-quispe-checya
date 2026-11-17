@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wallet_unsaac/core/theme/seed_colors.dart';
 
 /// Contrato de almacenamiento de las preferencias de tema (Reto 1).
 ///
@@ -17,6 +18,13 @@ abstract interface class ThemePreferences {
 
   /// Guarda el modo elegido por el usuario.
   Future<void> saveMode(ThemeMode mode);
+
+  /// Reto 4: devuelve el color semilla guardado o el granate por defecto si
+  /// no hay valor o no pertenece al catálogo. Nunca lanza excepciones.
+  Color loadSeedColor();
+
+  /// Reto 4: guarda el color semilla elegido.
+  Future<void> saveSeedColor(Color color);
 }
 
 /// Implementación con `shared_preferences`.
@@ -27,6 +35,7 @@ class SharedPreferencesThemePreferences implements ThemePreferences {
   SharedPreferencesThemePreferences(this._prefs);
 
   static const String modeKey = 'theme_mode';
+  static const String seedKey = 'theme_seed_color';
 
   final SharedPreferences _prefs;
 
@@ -48,5 +57,21 @@ class SharedPreferencesThemePreferences implements ThemePreferences {
   @override
   Future<void> saveMode(ThemeMode mode) async {
     await _prefs.setString(modeKey, mode.name);
+  }
+
+  @override
+  Color loadSeedColor() {
+    try {
+      final raw = _prefs.getInt(seedKey);
+      if (raw == null) return SeedColors.granate;
+      return SeedColors.byArgb(raw)?.color ?? SeedColors.granate;
+    } catch (_) {
+      return SeedColors.granate;
+    }
+  }
+
+  @override
+  Future<void> saveSeedColor(Color color) async {
+    await _prefs.setInt(seedKey, color.toARGB32());
   }
 }

@@ -9,6 +9,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_state.d
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_status_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/widgets/seed_color_picker.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/theme_mode_button.dart';
 
 /// Pantalla principal de Wallet UNSAAC.
@@ -43,7 +44,11 @@ class WalletHomePage extends StatelessWidget {
             ),
           ],
         ),
-        actions: const [ThemeModeButton(), SizedBox(width: 8)],
+        actions: const [
+          SeedColorButton(),
+          ThemeModeButton(),
+          SizedBox(width: 8),
+        ],
       ),
       body: BlocBuilder<BalanceCubit, BalanceState>(
         builder: (context, state) => switch (state) {

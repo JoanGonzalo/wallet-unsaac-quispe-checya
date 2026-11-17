@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/theme/app_theme.dart';
+import 'package:wallet_unsaac/core/theme/seed_colors.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
@@ -27,6 +28,7 @@ class WalletApp extends StatelessWidget {
     required this.firebaseStatus,
     this.themePreferences,
     this.initialThemeMode = ThemeMode.system,
+    this.initialSeedColor = SeedColors.granate,
     this.repository,
   });
 
@@ -42,6 +44,9 @@ class WalletApp extends StatelessWidget {
   /// Modo leído en `main` antes de `runApp`.
   final ThemeMode initialThemeMode;
 
+  /// Color semilla leído en `main` antes de `runApp` (Reto 4).
+  final Color initialSeedColor;
+
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
@@ -56,6 +61,7 @@ class WalletApp extends StatelessWidget {
             create: (_) => ThemeCubit(
               preferences: themePreferences,
               initialMode: initialThemeMode,
+              initialSeedColor: initialSeedColor,
             ),
           ),
           // Reto 2: estado de presentación, vive mientras la app está abierta.
@@ -72,8 +78,9 @@ class WalletApp extends StatelessWidget {
             return MaterialApp(
               title: 'Wallet UNSAAC',
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
+              // Reto 4: la semilla del estado alimenta ambos temas.
+              theme: AppTheme.light(themeState.seedColor),
+              darkTheme: AppTheme.dark(themeState.seedColor),
               themeMode: themeState.mode,
               home: WalletHomePage(firebaseStatus: firebaseStatus),
             );

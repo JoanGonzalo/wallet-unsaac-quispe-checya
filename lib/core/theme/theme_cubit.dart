@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wallet_unsaac/core/theme/seed_colors.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 
@@ -10,8 +11,11 @@ import 'package:wallet_unsaac/core/theme/theme_state.dart';
 /// (antes de `runApp`); el Cubit solo se encarga de **escribir** cada cambio
 /// en [ThemePreferences] (Reto 1).
 class ThemeCubit extends Cubit<ThemeState> {
-  ThemeCubit({this.preferences, ThemeMode initialMode = ThemeMode.system})
-    : super(ThemeState(mode: initialMode));
+  ThemeCubit({
+    this.preferences,
+    ThemeMode initialMode = ThemeMode.system,
+    Color initialSeedColor = SeedColors.granate,
+  }) : super(ThemeState(mode: initialMode, seedColor: initialSeedColor));
 
   /// Almacenamiento inyectado. Puede ser `null` en pruebas o demos donde no
   /// interesa persistir.
@@ -37,4 +41,12 @@ class ThemeCubit extends Cubit<ThemeState> {
   }
 
   Future<void> useSystemMode() => setMode(ThemeMode.system);
+
+  /// Reto 4: cambia el color semilla sin tocar el modo claro/oscuro.
+  /// `copyWith` conserva `mode`, por eso el botón de tema y el selector de
+  /// color no interfieren entre sí.
+  Future<void> setSeedColor(Color color) async {
+    emit(state.copyWith(seedColor: color));
+    await preferences?.saveSeedColor(color);
+  }
 }

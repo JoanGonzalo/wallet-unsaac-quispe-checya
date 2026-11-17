@@ -30,6 +30,7 @@ Future<void> main() async {
       firebaseStatus: firebaseStatus,
       themePreferences: themePreferences,
       initialThemeMode: themePreferences.loadMode(),
+      initialSeedColor: themePreferences.loadSeedColor(),
       repository: _buildRepository(),
     ),
   );

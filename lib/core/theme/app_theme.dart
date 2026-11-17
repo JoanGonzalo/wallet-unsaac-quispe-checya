@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wallet_unsaac/core/theme/seed_colors.dart';
 
 /// Tema visual de Wallet UNSAAC.
 ///
@@ -7,15 +8,19 @@ import 'package:flutter/material.dart';
 /// modos claro y oscuro, de modo que no se codifican colores sueltos en las
 /// pantallas.
 abstract final class AppTheme {
-  static const Color seed = Color(0xFF7A1F2B);
+  /// Semilla por defecto (granate UNSAAC).
+  static const Color seed = SeedColors.granate;
 
-  static ThemeData light() => _build(Brightness.light);
+  /// Reto 4: ambos temas reciben el color semilla elegido por el usuario.
+  static ThemeData light([Color seedColor = seed]) =>
+      _build(seedColor, Brightness.light);
 
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData dark([Color seedColor = seed]) =>
+      _build(seedColor, Brightness.dark);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Color seedColor, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
+      seedColor: seedColor,
       brightness: brightness,
     );
 
