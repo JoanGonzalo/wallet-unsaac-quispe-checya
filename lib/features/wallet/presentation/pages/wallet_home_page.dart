@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
-import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_status_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/widgets/theme_mode_button.dart';
 
 /// Pantalla principal de Wallet UNSAAC (Sesión 1).
 ///
@@ -56,7 +56,6 @@ class _WalletHomePageState extends State<WalletHomePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -74,16 +73,7 @@ class _WalletHomePageState extends State<WalletHomePage> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: isDark ? 'Activar tema claro' : 'Activar tema oscuro',
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-            onPressed: () => context.read<ThemeCubit>().toggle(),
-          ),
-          const SizedBox(width: 8),
-        ],
+        actions: [const ThemeModeButton(), const SizedBox(width: 8)],
       ),
       body: FutureBuilder<WalletSummary>(
         future: _summaryFuture,

@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Firebase: no configurado (modo local)'), findsOneWidget);
   });
 
-  testWidgets('el botón de tema alterna MaterialApp a modo oscuro', (
+  testWidgets('el botón de tema recorre claro → oscuro → sistema', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -33,15 +33,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    MaterialApp app() =>
-        tester.widget<MaterialApp>(find.byType(MaterialApp));
+    MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
 
     expect(app().themeMode, ThemeMode.system);
 
-    await tester.tap(find.byTooltip('Activar tema oscuro'));
+    await tester.tap(find.byTooltip('Tema: sistema. Cambiar a claro'));
     await tester.pumpAndSettle();
+    expect(app().themeMode, ThemeMode.light);
 
+    await tester.tap(find.byTooltip('Tema: claro. Cambiar a oscuro'));
+    await tester.pumpAndSettle();
     expect(app().themeMode, ThemeMode.dark);
-    expect(find.byTooltip('Activar tema claro'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tema: oscuro. Cambiar a sistema'));
+    await tester.pumpAndSettle();
+    expect(app().themeMode, ThemeMode.system);
   });
 }
