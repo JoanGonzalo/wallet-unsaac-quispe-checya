@@ -7,6 +7,7 @@ import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
@@ -59,6 +60,12 @@ class WalletApp extends StatelessWidget {
           ),
           // Reto 2: estado de presentación, vive mientras la app está abierta.
           BlocProvider(create: (_) => PrivacyCubit()),
+          // Reto 3: el repositorio se inyecta al Cubit por constructor; la
+          // pantalla nunca lo toca. La carga empieza al crear el Cubit.
+          BlocProvider(
+            create: (context) =>
+                BalanceCubit(context.read<WalletRepository>())..load(),
+          ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeState>(
           builder: (context, themeState) {

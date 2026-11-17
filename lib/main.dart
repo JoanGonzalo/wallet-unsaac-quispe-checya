@@ -3,6 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallet_unsaac/app.dart';
 import 'package:wallet_unsaac/core/config/firebase_bootstrap.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/flaky_wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 
 /// Punto de entrada de Wallet UNSAAC.
 ///
@@ -27,6 +30,30 @@ Future<void> main() async {
       firebaseStatus: firebaseStatus,
       themePreferences: themePreferences,
       initialThemeMode: themePreferences.loadMode(),
+      repository: _buildRepository(),
     ),
   );
+}
+
+/// Opciones de demostración para capturar evidencias del Reto 3:
+///
+/// ```bash
+/// flutter run --dart-define=DEMO_LATENCY_MS=4000   # ver el estado de carga
+/// flutter run --dart-define=DEMO_FAILURES=1        # ver error y reintento
+/// ```
+///
+/// Sin `--dart-define` la app se comporta como en el taller.
+const int _demoLatencyMs = int.fromEnvironment(
+  'DEMO_LATENCY_MS',
+  defaultValue: 350,
+);
+const int _demoFailures = int.fromEnvironment('DEMO_FAILURES');
+
+WalletRepository _buildRepository() {
+  final WalletRepository repository = InMemoryWalletRepository(
+    latency: const Duration(milliseconds: _demoLatencyMs),
+  );
+  return _demoFailures > 0
+      ? FlakyWalletRepository(repository, failures: _demoFailures)
+      : repository;
 }
