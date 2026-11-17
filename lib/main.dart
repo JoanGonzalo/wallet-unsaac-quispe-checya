@@ -51,10 +51,15 @@ const int _demoLatencyMs = int.fromEnvironment(
 const int _demoFailures = int.fromEnvironment('DEMO_FAILURES');
 
 WalletRepository _buildRepository() {
+  const latency = Duration(milliseconds: _demoLatencyMs);
   final WalletRepository repository = InMemoryWalletRepository(
-    latency: const Duration(milliseconds: _demoLatencyMs),
+    latency: latency,
   );
   return _demoFailures > 0
-      ? FlakyWalletRepository(repository, failures: _demoFailures)
+      ? FlakyWalletRepository(
+          repository,
+          failures: _demoFailures,
+          failureDelay: latency,
+        )
       : repository;
 }
