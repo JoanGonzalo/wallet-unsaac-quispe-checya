@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:wallet_unsaac/core/utils/masked_amount.dart';
 import 'package:wallet_unsaac/core/utils/money.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 
 /// Fila de un movimiento financiero.
+///
+/// Reto 2: recibe [hideAmount] desde la pantalla; no conoce el Cubit.
 class MovementTile extends StatelessWidget {
-  const MovementTile({super.key, required this.movement});
+  const MovementTile({
+    super.key,
+    required this.movement,
+    this.hideAmount = false,
+  });
 
   final Movement movement;
+  final bool hideAmount;
 
   static const Color _incomeLight = Color(0xFF2E7D32);
   static const Color _incomeDark = Color(0xFF81C784);
@@ -43,9 +51,16 @@ class MovementTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: Text(
-          '${movement.isIncome ? '+' : '-'} ${MoneyFormat.soles(movement.amount)}',
-          style: TextStyle(color: accent, fontWeight: FontWeight.w600),
+        trailing: Semantics(
+          label: hideAmount ? kMaskedAmountSemantics : null,
+          excludeSemantics: hideAmount,
+          child: Text(
+            hideAmount
+                ? kMaskedAmount
+                : '${movement.isIncome ? '+' : '-'} '
+                      '${MoneyFormat.soles(movement.amount)}',
+            style: TextStyle(color: accent, fontWeight: FontWeight.w600),
+          ),
         ),
       ),
     );

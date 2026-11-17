@@ -7,6 +7,7 @@ import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
 /// Raíz de la aplicación.
@@ -25,9 +26,14 @@ class WalletApp extends StatelessWidget {
     required this.firebaseStatus,
     this.themePreferences,
     this.initialThemeMode = ThemeMode.system,
+    this.repository,
   });
 
   final FirebaseStatus firebaseStatus;
+
+  /// Fuente de datos inyectable. Si es `null` se usa la implementación en
+  /// memoria del taller. Permite pruebas y demos con repositorios falsos.
+  final WalletRepository? repository;
 
   /// Almacenamiento del tema (Reto 1). `null` en pruebas: no se persiste.
   final ThemePreferences? themePreferences;
@@ -40,14 +46,20 @@ class WalletApp extends StatelessWidget {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<WalletRepository>(
-          create: (_) => InMemoryWalletRepository(),
+          create: (_) => repository ?? InMemoryWalletRepository(),
         ),
       ],
-      child: BlocProvider(
-        create: (_) => ThemeCubit(
-          preferences: themePreferences,
-          initialMode: initialThemeMode,
-        ),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => ThemeCubit(
+              preferences: themePreferences,
+              initialMode: initialThemeMode,
+            ),
+          ),
+          // Reto 2: estado de presentación, vive mientras la app está abierta.
+          BlocProvider(create: (_) => PrivacyCubit()),
+        ],
         child: BlocBuilder<ThemeCubit, ThemeState>(
           builder: (context, themeState) {
             return MaterialApp(

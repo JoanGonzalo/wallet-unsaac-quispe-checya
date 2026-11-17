@@ -1,12 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:wallet_unsaac/core/utils/masked_amount.dart';
 import 'package:wallet_unsaac/core/utils/money.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 
 /// Tarjeta principal con el saldo y los totales del mes.
+///
+/// Reto 2: la tarjeta **no decide** si oculta los importes. Recibe
+/// [hideBalance] y avisa la intención del usuario con
+/// [onToggleVisibility]; el estado vive en `PrivacyCubit`.
 class BalanceCard extends StatelessWidget {
-  const BalanceCard({super.key, required this.summary});
+  const BalanceCard({
+    super.key,
+    required this.summary,
+    this.hideBalance = false,
+    this.onToggleVisibility,
+  });
 
   final WalletSummary summary;
+  final bool hideBalance;
+  final VoidCallback? onToggleVisibility;
+
+  static const String hideTooltip = 'Ocultar saldo';
+  static const String showTooltip = 'Mostrar saldo';
+
+  String _amount(double value) =>
+      hideBalance ? kMaskedAmount : MoneyFormat.soles(value);
 
   @override
   Widget build(BuildContext context) {
@@ -42,27 +60,45 @@ class BalanceCard extends StatelessWidget {
                 color: onPrimaryMuted,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Saldo disponible',
-                style: TextStyle(
-                  color: onPrimaryMuted,
-                  fontSize: 14,
-                  letterSpacing: 0.2,
+              Expanded(
+                child: Text(
+                  'Saldo disponible',
+                  style: TextStyle(
+                    color: onPrimaryMuted,
+                    fontSize: 14,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ),
+              if (onToggleVisibility != null)
+                IconButton(
+                  tooltip: hideBalance ? showTooltip : hideTooltip,
+                  color: scheme.onPrimary,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    hideBalance
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  onPressed: onToggleVisibility,
+                ),
             ],
           ),
           const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              MoneyFormat.soles(summary.balance),
-              style: TextStyle(
-                color: scheme.onPrimary,
-                fontSize: 36,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
+            child: Semantics(
+              label: hideBalance ? kMaskedAmountSemantics : null,
+              excludeSemantics: hideBalance,
+              child: Text(
+                _amount(summary.balance),
+                style: TextStyle(
+                  color: scheme.onPrimary,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
               ),
             ),
           ),
@@ -75,7 +111,7 @@ class BalanceCard extends StatelessWidget {
                 child: _BalanceMetric(
                   icon: Icons.south_west_rounded,
                   label: 'Ingresos',
-                  value: MoneyFormat.soles(summary.income),
+                  value: _amount(summary.income),
                   color: scheme.onPrimary,
                   mutedColor: onPrimaryMuted,
                 ),
@@ -90,7 +126,7 @@ class BalanceCard extends StatelessWidget {
                 child: _BalanceMetric(
                   icon: Icons.north_east_rounded,
                   label: 'Egresos',
-                  value: MoneyFormat.soles(summary.expenses),
+                  value: _amount(summary.expenses),
                   color: scheme.onPrimary,
                   mutedColor: onPrimaryMuted,
                 ),
