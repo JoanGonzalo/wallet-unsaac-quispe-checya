@@ -9,8 +9,10 @@ flowchart TB
         BB["BlocBuilder / BlocProvider"]
     end
     subgraph D["Dominio (Dart puro)"]
-        TS["ThemeState"]
+        TS["ThemeState (mode + seedColor)"]
         TC["ThemeCubit"]
+        BC["BalanceCubit (Reto 3)"]
+        PC["PrivacyCubit (Reto 2)"]
         WS["WalletSummary · Movement"]
         WR["WalletRepository (contrato)"]
     end
@@ -22,7 +24,10 @@ flowchart TB
     BB -->|"lee estado"| TC
     UI -->|"toggle()"| TC
     TC --> TS
-    UI -->|"loadSummary()"| WR
+    UI -->|"retry() / refresh()"| BC
+    UI -->|"toggle()"| PC
+    BC -->|"loadSummary()"| WR
+    TC -->|"saveMode / saveSeedColor"| TP["ThemePreferences (Reto 1)"]
     WR -.->|"implementa"| IMR
     FB -.->|"credenciales"| IMR
 ```
@@ -50,7 +55,8 @@ sequenceDiagram
 
     U->>W: pulsa icono de tema
     W->>C: toggle()
-    C-->>C: emit(ThemeState(mode: dark))
+    C-->>C: emit(ThemeState(mode: siguiente))
+    C-->>C: await preferences.saveMode(modo)
     C-->>B: stream de estados
     B->>M: reconstruye con themeMode = dark
     M-->>U: interfaz en modo oscuro
