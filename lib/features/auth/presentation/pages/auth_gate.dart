@@ -16,6 +16,9 @@ class AuthGate extends StatelessWidget {
 
   final FirebaseStatus firebaseStatus;
 
+  /// Reto 3 (S3).
+  static const String reloginLabel = 'Volver a iniciar sesión';
+
   static String? _messageOf(AuthState state) => switch (state) {
     AuthAuthenticated(:final message) => message,
     AuthUnauthenticated(:final message) => message,
@@ -32,9 +35,25 @@ class AuthGate extends StatelessWidget {
       listener: (context, state) {
         final message = _messageOf(state);
         if (message == null) return;
+        final expired = state is AuthUnauthenticated && state.sessionExpired;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(message),
+              persist: false,
+              duration: Duration(seconds: expired ? 8 : 4),
+              // Reto 3 (S3): la expiración ofrece volver a entrar; el login
+              // ya está visible con el correo precargado y el foco en la
+              // contraseña.
+              action: expired
+                  ? SnackBarAction(
+                      label: reloginLabel,
+                      onPressed: () => LoginPage.focusPasswordOf(context),
+                    )
+                  : null,
+            ),
+          );
       },
       child: BlocBuilder<AuthBloc, AuthState>(
         buildWhen: (previous, current) => current is! AuthLoading,
@@ -44,8 +63,9 @@ class AuthGate extends StatelessWidget {
             AuthAuthenticated() => WalletHomePage(
               firebaseStatus: firebaseStatus,
             ),
-            AuthUnauthenticated() => LoginPage(
+            AuthUnauthenticated(:final lastEmail) => LoginPage(
               showDemoHint: !firebaseStatus.isReady,
+              initialEmail: lastEmail,
             ),
           };
         },

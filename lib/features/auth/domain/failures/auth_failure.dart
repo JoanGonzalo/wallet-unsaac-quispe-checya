@@ -53,6 +53,10 @@ abstract final class AuthMessages {
   static const String displayNameCleared =
       'Nombre eliminado. Se mostrará tu correo.';
   static const String noSession = 'No hay una sesión activa.';
+
+  /// Reto 3 (S3): la sesión terminó sin que el usuario la cerrara.
+  static const String sessionExpired =
+      'Tu sesión expiró. Vuelve a iniciar sesión para continuar.';
   static const String unknown =
       'Ocurrió un error inesperado. Inténtalo de nuevo.';
 

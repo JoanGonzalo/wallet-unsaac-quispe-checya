@@ -34,11 +34,21 @@ final class AuthAuthenticated extends AuthState {
 
 /// No hay sesión. [message] es el último error, si lo hubo. Dos estados con y
 /// sin mensaje son distintos: así el SnackBar se muestra una vez por fallo.
+///
+/// Reto 3 (S3): [sessionExpired] distingue una expiración (la sesión terminó
+/// sin que el usuario la cerrara) de un cierre voluntario. [lastEmail] permite
+/// precargar el correo para volver a entrar.
 final class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated({this.message});
+  const AuthUnauthenticated({
+    this.message,
+    this.sessionExpired = false,
+    this.lastEmail,
+  });
 
   final String? message;
+  final bool sessionExpired;
+  final String? lastEmail;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, sessionExpired, lastEmail];
 }
