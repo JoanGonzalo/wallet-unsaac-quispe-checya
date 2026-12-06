@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 52 pruebas aprobadas (Sesión 2, taller) |
+| `flutter test` | 71 pruebas aprobadas (Sesión 2: taller + 4 retos) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -54,6 +54,18 @@ repositorio.
 | `test/movements_bloc_test.dart` | estado inicial, `[Loading, Ready]` al iniciar, alta, baja, supresión (no emite si no cambia), limpieza, error de lectura, error de alta, error de baja |
 | `test/movements_state_test.dart` | igualdad de `Movement`, fecha en la identidad, igualdad de `WalletSummary`, de `MovementsReady` y de `MovementsFailure` |
 | `test/widget_test.dart` | el botón «Ingreso» agrega un movimiento y recalcula el saldo |
+
+### Retos de la Sesión 2
+
+Cada reto se trabajó en su rama (`reto-1` … `reto-4`) y se integró en
+`sesion-02` con un merge `--no-ff`.
+
+| Reto | Decisión | Pruebas |
+|---|---|---|
+| 1. Edición | `Movement.copyWith` no acepta `id`; `updateMovement` reemplaza por id en la misma posición (id inexistente → mismo resumen); diálogo mínimo de título y monto que devuelve el movimiento editado. | `test/s2_reto1_edit_movement_test.dart` |
+| 2. Guardado visible | `MovementsReady.isSaving` + `copyWith`. Alta y edición emiten `Ready(isSaving: true)` antes de llamar al repositorio. Si la escritura falla se emite `MovementsFailure`: un error de guardado debe ser explícito. | `test/s2_reto2_saving_test.dart` |
+| 3. Error visible | `BlocListener` con `listenWhen: current is MovementsFailure && previous != current` muestra un SnackBar con «Reintentar». `MovementsFailure.previous` conserva el último `Ready`: un fallo de escritura mantiene la lista; un fallo de carga inicial muestra la vista de error. | `test/s2_reto3_failure_snackbar_test.dart` |
+| 4. Filtro | `MovementFilter { all, income, expense }` vive en el estado de presentación (no en `WalletSummary`). `buildWhen` evita reconstruir la vista (y la tarjeta de saldo) cuando solo cambia el filtro; un `BlocSelector` reconstruye el selector y la lista. El filtro se conserva al agregar. | `test/s2_reto4_filter_test.dart` |
 
 ### Errores frecuentes
 
