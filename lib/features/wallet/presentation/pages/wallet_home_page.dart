@@ -77,6 +77,11 @@ class WalletHomePage extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(state.message),
+          // Con una acción, Flutter 3.47 mantiene el SnackBar hasta que el
+          // usuario lo cierra (`persist`). Se fuerza el cierre automático
+          // para que un fallo viejo no tape la lista.
+          persist: false,
+          duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: retryLabel,
             onPressed: () => bloc.add(const MovementsStarted()),
