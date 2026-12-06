@@ -1,10 +1,27 @@
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 
 /// Contrato de la capa de datos.
 ///
 /// La presentación y el dominio dependen de esta abstracción, nunca de una
-/// implementación concreta. En la Sesión 1 se usa una implementación en
-/// memoria; en la Sesión 5 se sustituirá por Firestore sin tocar la interfaz.
+/// implementación concreta. Cada operación de escritura devuelve el
+/// [WalletSummary] actualizado: el bloc emite ese valor sin una segunda
+/// lectura y sin calcular nada por su cuenta.
 abstract interface class WalletRepository {
+  /// Lectura puntual del resumen.
   Future<WalletSummary> loadSummary();
+
+  /// Agrega [movement] y devuelve el resumen resultante.
+  Future<WalletSummary> addMovement(Movement movement);
+
+  /// Reto 1 (S2): reemplaza el movimiento con el mismo `id` conservando su
+  /// posición. Si el identificador no existe, devuelve el mismo resumen.
+  Future<WalletSummary> updateMovement(Movement movement);
+
+  /// Elimina el movimiento con [movementId]. Es idempotente: si el
+  /// identificador no existe, devuelve el mismo resumen sin fallar.
+  Future<WalletSummary> removeMovement(String movementId);
+
+  /// Vacía el historial.
+  Future<WalletSummary> clearMovements();
 }

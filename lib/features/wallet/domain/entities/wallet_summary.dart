@@ -1,10 +1,14 @@
+import 'package:equatable/equatable.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 
 /// Resumen financiero que consume la pantalla principal.
 ///
 /// Los totales se calculan en el dominio, no en la interfaz: así la misma
 /// lógica sirve para la pantalla, las pruebas y, más adelante, Firestore.
-class WalletSummary {
+///
+/// Sesión 2: igualdad por lista. Equatable compara la lista elemento por
+/// elemento y cada elemento usa la igualdad de [Movement].
+class WalletSummary extends Equatable {
   const WalletSummary({required this.movements});
 
   final List<Movement> movements;
@@ -20,4 +24,7 @@ class WalletSummary {
   double get balance => income - expenses;
 
   bool get isEmpty => movements.isEmpty;
+
+  @override
+  List<Object?> get props => [movements];
 }
