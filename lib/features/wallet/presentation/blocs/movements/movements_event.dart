@@ -1,0 +1,44 @@
+import 'package:equatable/equatable.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+
+/// Intenciones que la interfaz puede enviar al [MovementsBloc].
+///
+/// La clase base es `sealed`: todos los subtipos viven en este archivo y el
+/// compilador los conoce. Los nombres están en pasado y describen la
+/// intención del usuario, no el widget que la origina.
+sealed class MovementsEvent extends Equatable {
+  const MovementsEvent();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// La pantalla se abrió o el usuario pidió reintentar la carga.
+final class MovementsStarted extends MovementsEvent {
+  const MovementsStarted();
+}
+
+/// El usuario registró un movimiento nuevo.
+final class MovementAdded extends MovementsEvent {
+  const MovementAdded(this.movement);
+
+  final Movement movement;
+
+  @override
+  List<Object?> get props => [movement];
+}
+
+/// El usuario eliminó un movimiento.
+final class MovementRemoved extends MovementsEvent {
+  const MovementRemoved(this.movementId);
+
+  final String movementId;
+
+  @override
+  List<Object?> get props => [movementId];
+}
+
+/// El usuario vació el historial.
+final class MovementsCleared extends MovementsEvent {
+  const MovementsCleared();
+}

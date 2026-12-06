@@ -6,39 +6,43 @@ import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/core/utils/masked_amount.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
-import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 
 /// Repositorio que cuenta cuántas veces se consulta, para comprobar que
 /// ocultar/mostrar no recarga los datos.
-class _CountingRepository implements WalletRepository {
+class _CountingRepository extends InMemoryWalletRepository {
+  _CountingRepository()
+    : super(
+        latency: Duration.zero,
+        movements: [
+          Movement(
+            id: '1',
+            title: 'Beca',
+            category: 'Beca',
+            amount: 500,
+            type: MovementType.income,
+            date: DateTime(2026, 11, 1),
+          ),
+          Movement(
+            id: '2',
+            title: 'Pasaje',
+            category: 'Transporte',
+            amount: 20,
+            type: MovementType.expense,
+            date: DateTime(2026, 11, 2),
+          ),
+        ],
+      );
+
   int calls = 0;
 
   @override
-  Future<WalletSummary> loadSummary() async {
+  Future<WalletSummary> loadSummary() {
     calls++;
-    return WalletSummary(
-      movements: [
-        Movement(
-          id: '1',
-          title: 'Beca',
-          category: 'Beca',
-          amount: 500,
-          type: MovementType.income,
-          date: DateTime(2026, 11, 1),
-        ),
-        Movement(
-          id: '2',
-          title: 'Pasaje',
-          category: 'Transporte',
-          amount: 20,
-          type: MovementType.expense,
-          date: DateTime(2026, 11, 2),
-        ),
-      ],
-    );
+    return super.loadSummary();
   }
 }
 

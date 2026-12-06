@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_cubit.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_state.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_event.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
@@ -14,15 +16,41 @@ import 'package:wallet_unsaac/features/wallet/presentation/widgets/theme_mode_bu
 
 /// Pantalla principal de Wallet UNSAAC.
 ///
-/// No guarda estado ni llama al repositorio (Reto 3): observa
-/// `BalanceCubit` (datos), `PrivacyCubit` (Reto 2) y `ThemeCubit` (Retos 1 y
-/// 4) y se limita a dibujar cada estado y a enviar intenciones del usuario.
+/// Sesión 2: es un `StatelessWidget` sin `FutureBuilder` ni `setState` de
+/// datos. Traduce cada [MovementsState] a una vista con un `switch`
+/// exhaustivo y convierte las acciones del usuario en eventos del bloc.
 class WalletHomePage extends StatelessWidget {
   const WalletHomePage({super.key, required this.firebaseStatus});
 
   final FirebaseStatus firebaseStatus;
 
-  static const Key loadingKey = Key('balance-loading');
+  static const Key loadingKey = Key('movements-loading');
+  static const String clearMenuLabel = 'Vaciar historial';
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Vaciar historial?'),
+        content: const Text(
+          'Se eliminarán todos los movimientos registrados.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    // El usuario pudo navegar mientras el diálogo estaba abierto.
+    if (confirmed != true || !context.mounted) return;
+    context.read<MovementsBloc>().add(const MovementsCleared());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,30 +72,43 @@ class WalletHomePage extends StatelessWidget {
             ),
           ],
         ),
-        actions: const [
-          SeedColorButton(),
-          ThemeModeButton(),
-          SizedBox(width: 8),
+        actions: [
+          const SeedColorButton(),
+          const ThemeModeButton(),
+          PopupMenuButton<String>(
+            tooltip: 'Más opciones',
+            onSelected: (value) {
+              if (value == clearMenuLabel) _confirmClear(context);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: clearMenuLabel,
+                child: ListTile(
+                  leading: Icon(Icons.delete_sweep_outlined),
+                  title: Text(clearMenuLabel),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
-      body: BlocBuilder<BalanceCubit, BalanceState>(
+      body: BlocBuilder<MovementsBloc, MovementsState>(
         builder: (context, state) => switch (state) {
-          BalanceInitial() || BalanceLoading() => const Center(
+          MovementsInitial() || MovementsLoading() => const Center(
             child: CircularProgressIndicator(
               key: loadingKey,
-              semanticsLabel: 'Cargando resumen',
+              semanticsLabel: 'Cargando movimientos',
             ),
           ),
-          BalanceFailure(:final message) => _ErrorView(
+          MovementsFailure(:final message) => _ErrorView(
             message: message,
-            onRetry: () => context.read<BalanceCubit>().retry(),
+            onRetry: () =>
+                context.read<MovementsBloc>().add(const MovementsStarted()),
           ),
-          BalanceSuccess(:final summary) => RefreshIndicator(
-            onRefresh: () => context.read<BalanceCubit>().refresh(),
-            child: _SummaryView(
-              summary: summary,
-              firebaseStatus: firebaseStatus,
-            ),
+          MovementsReady(:final summary) => _SummaryView(
+            summary: summary,
+            firebaseStatus: firebaseStatus,
           ),
         },
       ),
@@ -75,33 +116,36 @@ class WalletHomePage extends StatelessWidget {
   }
 }
 
-/// Contenido del estado de éxito: saldo, acciones y movimientos.
+/// Contenido del estado listo: saldo, acciones y movimientos.
 class _SummaryView extends StatelessWidget {
   const _SummaryView({required this.summary, required this.firebaseStatus});
 
   final WalletSummary summary;
   final FirebaseStatus firebaseStatus;
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$feature se habilita en la Sesión 2.'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+  /// Movimiento de demostración con identificador único. En un producto real
+  /// el identificador lo genera el backend o un UUID.
+  static Movement _demoMovement(MovementType type) {
+    final now = DateTime.now();
+    final isIncome = type == MovementType.income;
+    return Movement(
+      id: 'tx-${now.microsecondsSinceEpoch}',
+      title: isIncome ? 'Ingreso de demostración' : 'Egreso de demostración',
+      category: isIncome ? 'Ingreso extra' : 'Varios',
+      amount: isIncome ? 50 : 25,
+      type: type,
+      date: DateTime(now.year, now.month, now.day),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final bloc = context.read<MovementsBloc>();
 
-    // Reto 2: ocultar/mostrar solo cambia la presentación; el resumen ya
-    // cargado se reutiliza, no se vuelve a consultar el repositorio.
+    // Reto 2 de la Sesión 1: ocultar/mostrar solo cambia la presentación.
     return BlocBuilder<PrivacyCubit, PrivacyState>(
       builder: (context, privacy) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Text(
@@ -126,8 +170,9 @@ class _SummaryView extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton.tonalIcon(
-                  onPressed: () =>
-                      _showComingSoon(context, 'Registrar ingreso'),
+                  onPressed: () => bloc.add(
+                    MovementAdded(_demoMovement(MovementType.income)),
+                  ),
                   icon: const Icon(Icons.add_rounded),
                   label: const Text('Ingreso'),
                 ),
@@ -135,7 +180,9 @@ class _SummaryView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _showComingSoon(context, 'Registrar egreso'),
+                  onPressed: () => bloc.add(
+                    MovementAdded(_demoMovement(MovementType.expense)),
+                  ),
                   icon: const Icon(Icons.remove_rounded),
                   label: const Text('Egreso'),
                 ),
@@ -143,29 +190,23 @@ class _SummaryView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Últimos movimientos',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    _showComingSoon(context, 'El historial completo'),
-                child: const Text('Ver todos'),
-              ),
-            ],
+          Text(
+            'Últimos movimientos',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           if (summary.isEmpty)
             const _EmptyMovements()
           else
             for (final movement in summary.movements) ...[
-              MovementTile(movement: movement, hideAmount: privacy.hideBalance),
+              MovementTile(
+                key: ValueKey(movement.id),
+                movement: movement,
+                hideAmount: privacy.hideBalance,
+                onDelete: () => bloc.add(MovementRemoved(movement.id)),
+              ),
               const SizedBox(height: 10),
             ],
           const SizedBox(height: 12),
@@ -189,7 +230,7 @@ class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
-  final Future<void> Function() onRetry;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {

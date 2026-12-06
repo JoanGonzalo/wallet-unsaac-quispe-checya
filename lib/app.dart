@@ -8,16 +8,19 @@ import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/cubit/balance_cubit.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_event.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
 /// Raíz de la aplicación.
 ///
-/// Aquí se inyectan las dependencias que el resto del árbol necesita:
-/// - `RepositoryProvider<WalletRepository>`: capa de datos disponible para
-///   cualquier pantalla o bloc.
-/// - `BlocProvider<ThemeCubit>`: estado global del tema.
+/// Aquí se inyectan las dependencias que el resto del árbol necesita. El
+/// orden es obligatorio:
+/// 1. `MultiRepositoryProvider` crea el repositorio (solo repositorios).
+/// 2. `MultiBlocProvider` crea `ThemeCubit`, `PrivacyCubit` y
+///    `MovementsBloc`; este último lee el repositorio con `context.read`.
+/// 3. `BlocBuilder<ThemeCubit, ThemeState>` reconstruye `MaterialApp`.
 ///
 /// `BlocBuilder` escucha el `ThemeCubit` y reconstruye `MaterialApp` cuando
 /// cambia el modo claro/oscuro. Es el primer flujo evento → estado → interfaz
@@ -66,11 +69,14 @@ class WalletApp extends StatelessWidget {
           ),
           // Reto 2: estado de presentación, vive mientras la app está abierta.
           BlocProvider(create: (_) => PrivacyCubit()),
-          // Reto 3: el repositorio se inyecta al Cubit por constructor; la
-          // pantalla nunca lo toca. La carga empieza al crear el Cubit.
+          // Sesión 2: el bloc recibe el contrato del repositorio, nunca la
+          // implementación. `lazy: false` lo crea de inmediato y
+          // `MovementsStarted` inicia la carga en el primer frame.
           BlocProvider(
-            create: (context) =>
-                BalanceCubit(context.read<WalletRepository>())..load(),
+            lazy: false,
+            create: (context) => MovementsBloc(
+              repository: context.read<WalletRepository>(),
+            )..add(const MovementsStarted()),
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeState>(

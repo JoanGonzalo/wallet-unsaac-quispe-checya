@@ -36,11 +36,12 @@ Future<void> main() async {
   );
 }
 
-/// Opciones de demostración para capturar evidencias del Reto 3:
+/// Opciones de demostración para capturar evidencias:
 ///
 /// ```bash
-/// flutter run --dart-define=DEMO_LATENCY_MS=4000   # ver el estado de carga
-/// flutter run --dart-define=DEMO_FAILURES=1        # ver error y reintento
+/// flutter run --dart-define=DEMO_LATENCY_MS=4000     # ver el estado de carga
+/// flutter run --dart-define=DEMO_FAILURES=1          # falla la carga inicial
+/// flutter run --dart-define=DEMO_WRITE_FAILURES=1    # falla la 1.ª escritura
 /// ```
 ///
 /// Sin `--dart-define` la app se comporta como en el taller.
@@ -49,16 +50,18 @@ const int _demoLatencyMs = int.fromEnvironment(
   defaultValue: 350,
 );
 const int _demoFailures = int.fromEnvironment('DEMO_FAILURES');
+const int _demoWriteFailures = int.fromEnvironment('DEMO_WRITE_FAILURES');
 
 WalletRepository _buildRepository() {
   const latency = Duration(milliseconds: _demoLatencyMs);
   final WalletRepository repository = InMemoryWalletRepository(
     latency: latency,
   );
-  return _demoFailures > 0
+  return _demoFailures > 0 || _demoWriteFailures > 0
       ? FlakyWalletRepository(
           repository,
           failures: _demoFailures,
+          writeFailures: _demoWriteFailures,
           failureDelay: latency,
         )
       : repository;

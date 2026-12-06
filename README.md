@@ -1,10 +1,10 @@
-# Wallet UNSAAC — Sesión 1: taller y cuatro retos
+# Wallet UNSAAC — Unidad II (sesiones 1 a 6)
 
 Aplicativo de finanzas personales del curso **Desarrollo de Software II
 (IF616BIN)** — Escuela Profesional de Ingeniería Informática y de Sistemas,
-UNSAAC. Sesión 1 de la Unidad II (lunes 9 de noviembre de 2026).
+UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 
-- **Autor:** [Nombre y apellidos] — [código]
+- **Autor:** Joan Gonzalo Quispe Checya — 220552
 - **Docente:** Mtro. Ing. Yover Collantes Valer
 
 ## Estado verificado
@@ -13,7 +13,7 @@ UNSAAC. Sesión 1 de la Unidad II (lunes 9 de noviembre de 2026).
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 46 pruebas aprobadas |
+| `flutter test` | 52 pruebas aprobadas (Sesión 2, taller) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -25,12 +25,43 @@ flutter test
 flutter run
 ```
 
-Opciones de demostración (Reto 3, para capturar evidencias):
+Opciones de demostración (para capturar evidencias):
 
 ```bash
-flutter run --dart-define=DEMO_LATENCY_MS=4000   # ver el estado de carga
-flutter run --dart-define=DEMO_FAILURES=1        # ver error y reintento
+flutter run --dart-define=DEMO_LATENCY_MS=4000     # ver el estado de carga
+flutter run --dart-define=DEMO_FAILURES=1          # falla la carga inicial
+flutter run --dart-define=DEMO_WRITE_FAILURES=1    # falla la primera escritura
 ```
+
+## Sesión 2 — Flujo BLoC de movimientos (entregable D1)
+
+Rama `sesion-02`. El `BalanceCubit` de la Sesión 1 se reemplazó por un
+`MovementsBloc` con eventos y estados sellados; la pantalla ya no llama al
+repositorio.
+
+| Pieza | Decisión |
+|---|---|
+| Eventos | `MovementsStarted`, `MovementAdded`, `MovementRemoved`, `MovementsCleared` (sellados, `final`, nombres en pasado, carga útil en `props`). |
+| Estados | `MovementsInitial`, `MovementsLoading`, `MovementsReady(summary)`, `MovementsFailure(message)`; la pantalla usa un `switch` exhaustivo. |
+| Repositorio | Cada operación devuelve el `WalletSummary` actualizado (sin segunda lectura); `removeMovement` es idempotente; la implementación en memoria copia la semilla y devuelve `List.unmodifiable`. |
+| Bloc | `_execute` concentra el patrón: comprobar `emit.isDone`, ejecutar, emitir `Ready` o `Failure` con un mensaje estable. Solo la carga inicial emite `Loading`. |
+| Inyección | `MultiRepositoryProvider` → `MultiBlocProvider` (`lazy: false` + `MovementsStarted`) → `BlocBuilder<ThemeCubit>`. |
+
+### Pruebas de la Sesión 2
+
+| Archivo | Casos |
+|---|---|
+| `test/movements_bloc_test.dart` | estado inicial, `[Loading, Ready]` al iniciar, alta, baja, supresión (no emite si no cambia), limpieza, error de lectura, error de alta, error de baja |
+| `test/movements_state_test.dart` | igualdad de `Movement`, fecha en la identidad, igualdad de `WalletSummary`, de `MovementsReady` y de `MovementsFailure` |
+| `test/widget_test.dart` | el botón «Ingreso» agrega un movimiento y recalcula el saldo |
+
+### Errores frecuentes
+
+| Síntoma | Causa | Corrección |
+|---|---|---|
+| La prueba espera `Loading` en el alta | El alta no emite `Loading` por diseño | Ajustar la expectativa |
+| El bloc no emite tras un cambio | Falta un campo en `props` | Completar Equatable |
+| `ProviderNotFoundException` | El `BlocProvider` quedó por encima del `RepositoryProvider` | Respetar el orden de providers |
 
 ## Retos implementados
 
@@ -47,6 +78,8 @@ flutter run --dart-define=DEMO_FAILURES=1        # ver error y reintento
 2. Registrar una app **Android** con `pe.edu.unsaac.wallet_unsaac`.
 3. `dart pub global activate flutterfire_cli` y `flutterfire configure`.
 4. `flutter run`: la tarjeta inferior debe mostrar «Firebase: conectado».
+5. No versionar `google-services.json`, `key.properties`, `*.jks`,
+   `*.keystore` ni `serviceAccountKey.json` (ya están en `.gitignore`).
 
 Mientras `lib/firebase_options.dart` conserve los marcadores `REEMPLAZAR_...`,
 la app arranca en modo local («Firebase: no configurado»).

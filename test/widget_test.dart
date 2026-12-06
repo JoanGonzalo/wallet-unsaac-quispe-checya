@@ -25,6 +25,21 @@ void main() {
     expect(find.text('Firebase: no configurado (modo local)'), findsOneWidget);
   });
 
+  testWidgets('Ingreso agrega un movimiento y actualiza el saldo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const WalletApp(firebaseStatus: FirebaseStatus.notConfigured()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ingreso'));
+    await tester.pumpAndSettle();
+
+    // 1,274.60 + 50.00 del ingreso de demostración.
+    expect(find.text('S/ 1,324.60'), findsOneWidget);
+  });
+
   testWidgets('el botón de tema recorre claro → oscuro → sistema', (
     tester,
   ) async {
