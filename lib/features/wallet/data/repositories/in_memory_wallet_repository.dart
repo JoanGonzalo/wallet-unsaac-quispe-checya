@@ -16,8 +16,12 @@ class InMemoryWalletRepository implements WalletRepository {
     this.latency = const Duration(milliseconds: 350),
     List<Movement>? movements,
     DateTime Function()? clock,
+    this.ownerId = 'local-user',
   }) : _movements = List<Movement>.of(movements ?? _demoMovements),
        _clock = clock ?? DateTime.now;
+
+  /// Reto 3 (S5): autor que se registra en `createdBy` en el modo local.
+  final String ownerId;
 
   /// Reloj inyectable para fechar el borrado lógico en pruebas.
   final DateTime Function() _clock;
@@ -56,7 +60,10 @@ class InMemoryWalletRepository implements WalletRepository {
       (m) => m.id == movementId && !m.isDeleted,
     );
     if (index != -1) {
-      _movements[index] = _movements[index].markDeleted(_clock());
+      final now = _clock();
+      _movements[index] = _movements[index]
+          .markDeleted(now)
+          .withAudit(updatedAt: now);
     }
     return _publish();
   }
@@ -94,7 +101,11 @@ class InMemoryWalletRepository implements WalletRepository {
   @override
   Future<WalletSummary> addMovement(Movement movement) async {
     await _simulateNetwork();
-    _movements.add(movement);
+    final now = _clock();
+    // Reto 3 (S5): auditoría también en el modo local.
+    _movements.add(
+      movement.withAudit(createdAt: now, updatedAt: now, createdBy: ownerId),
+    );
     return _publish();
   }
 
@@ -103,7 +114,20 @@ class InMemoryWalletRepository implements WalletRepository {
     await _simulateNetwork();
     final index = _movements.indexWhere((item) => item.id == movement.id);
     if (index != -1) {
-      _movements[index] = movement;
+      final previous = _movements[index];
+      // Reto 3 (S5): createdAt/createdBy no cambian; updatedAt sí.
+      _movements[index] = Movement(
+        id: previous.id,
+        title: movement.title,
+        category: movement.category,
+        amount: movement.amount,
+        type: movement.type,
+        date: movement.date,
+        deletedAt: previous.deletedAt,
+        createdAt: previous.createdAt,
+        createdBy: previous.createdBy,
+        updatedAt: _clock(),
+      );
     }
     return _publish();
   }
