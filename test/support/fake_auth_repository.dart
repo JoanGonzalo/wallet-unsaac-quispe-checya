@@ -75,6 +75,17 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthUser> updateDisplayName(String name) async {
+    final current = _current!;
+    final trimmed = name.trim();
+    final updated = trimmed.isEmpty
+        ? current.copyWith(clearName: true)
+        : current.copyWith(displayName: trimmed);
+    emit(updated);
+    return updated;
+  }
+
+  @override
   Future<void> signOut() async {
     if (signOutError != null) throw signOutError!;
     emit(null);

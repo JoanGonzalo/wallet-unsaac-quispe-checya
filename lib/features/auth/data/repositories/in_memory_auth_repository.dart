@@ -107,6 +107,29 @@ class InMemoryAuthRepository implements AuthRepository {
     resetRequests.add(_normalize(email));
   }
 
+  @override
+  Future<AuthUser> updateDisplayName(String name) async {
+    await _wait();
+    final current = _current;
+    if (current == null) {
+      throw const AuthException(
+        AuthFailureReason.unknown,
+        AuthMessages.noSession,
+      );
+    }
+    final trimmed = name.trim();
+    final updated = trimmed.isEmpty
+        ? current.copyWith(clearName: true)
+        : current.copyWith(displayName: trimmed);
+    final key = _normalize(current.email);
+    final account = _accounts[key];
+    if (account != null) {
+      _accounts[key] = (user: updated, password: account.password);
+    }
+    _emit(updated);
+    return updated;
+  }
+
   void _emit(AuthUser? user) {
     _current = user;
     _controller.add(user);

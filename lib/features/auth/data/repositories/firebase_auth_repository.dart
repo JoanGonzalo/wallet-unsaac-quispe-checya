@@ -64,6 +64,25 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<AuthUser> updateDisplayName(String name) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException(
+        AuthFailureReason.unknown,
+        AuthMessages.noSession,
+      );
+    }
+    final trimmed = name.trim();
+    try {
+      await user.updateDisplayName(trimmed.isEmpty ? null : trimmed);
+      await user.reload();
+    } on fb.FirebaseAuthException catch (error) {
+      throw mapFirebaseAuthException(error);
+    }
+    return _toAuthUser(_auth.currentUser ?? user)!;
+  }
+
   Future<AuthUser> _authenticate(
     Future<fb.UserCredential> Function() action,
   ) async {

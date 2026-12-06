@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
+import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/display_name_dialog.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/user_bar.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
@@ -30,9 +33,23 @@ class WalletHomePage extends StatelessWidget {
   static const Key loadingKey = Key('movements-loading');
   static const String clearMenuLabel = 'Vaciar historial';
   static const String logoutMenuLabel = 'Cerrar sesión';
+  static const String editNameMenuLabel = 'Editar nombre';
 
   /// Sesión 3: el cierre pide confirmación y envía `AuthLogoutRequested`; el
   /// `AuthGate` vuelve al acceso cuando la sesión queda cerrada.
+  /// Reto 2 (S3): edita el nombre para mostrar.
+  Future<void> _editName(BuildContext context) async {
+    final bloc = context.read<AuthBloc>();
+    final state = bloc.state;
+    if (state is! AuthAuthenticated) return;
+    final name = await DisplayNameDialog.show(
+      context,
+      state.user.displayName ?? '',
+    );
+    if (name == null) return;
+    bloc.add(AuthDisplayNameChanged(name));
+  }
+
   Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -137,6 +154,10 @@ class WalletHomePage extends StatelessWidget {
             ),
           ],
         ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(52),
+          child: UserBar(),
+        ),
         actions: [
           const SeedColorButton(),
           const ThemeModeButton(),
@@ -145,8 +166,17 @@ class WalletHomePage extends StatelessWidget {
             onSelected: (value) {
               if (value == clearMenuLabel) _confirmClear(context);
               if (value == logoutMenuLabel) _confirmLogout(context);
+              if (value == editNameMenuLabel) _editName(context);
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: editNameMenuLabel,
+                child: ListTile(
+                  leading: Icon(Icons.badge_outlined),
+                  title: Text(editNameMenuLabel),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
               PopupMenuItem(
                 value: clearMenuLabel,
                 child: ListTile(

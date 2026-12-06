@@ -54,6 +54,16 @@ final class AuthPasswordResetRequested extends AuthEvent {
   List<Object?> get props => [email];
 }
 
+/// Reto 2 (S3): el usuario cambió su nombre para mostrar.
+final class AuthDisplayNameChanged extends AuthEvent {
+  const AuthDisplayNameChanged(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => [name];
+}
+
 /// El usuario confirmó el cierre de sesión.
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();

@@ -47,6 +47,12 @@ abstract final class AuthMessages {
   static const String passwordResetSent =
       'Si el correo está registrado, recibirás un enlace para restablecer '
       'tu contraseña.';
+
+  /// Reto 2 (S3).
+  static const String displayNameUpdated = 'Nombre actualizado.';
+  static const String displayNameCleared =
+      'Nombre eliminado. Se mostrará tu correo.';
+  static const String noSession = 'No hay una sesión activa.';
   static const String unknown =
       'Ocurrió un error inesperado. Inténtalo de nuevo.';
 
