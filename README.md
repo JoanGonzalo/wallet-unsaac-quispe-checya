@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 126 pruebas aprobadas (Sesión 4: taller + 3 retos) |
+| `flutter test` | 135 pruebas aprobadas (Sesión 5: taller) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -78,6 +78,97 @@ Cada reto se trabajó en su rama (`reto-1` … `reto-4`) y se integró en
 | El bloc no emite tras un cambio | Falta un campo en `props` | Completar Equatable |
 | `ProviderNotFoundException` | El `BlocProvider` quedó por encima del `RepositoryProvider` | Respetar el orden de providers |
 
+## Sesión 5 — Cloud Firestore (base de D3)
+
+Rama `sesion-05`. Los movimientos dejan la memoria y viven en Firestore,
+por usuario. La presentación no cambia: sigue dependiendo de
+`WalletRepository`.
+
+### Modelo: `users/{uid}/transactions/{txId}`
+
+| Campo | Tipo | Restricción |
+|---|---|---|
+| `title` | string | 1 a 120 caracteres |
+| `category` | string | hasta 60 caracteres |
+| `amount` | number | > 0 |
+| `type` | string | `income` o `expense` |
+| `date` | timestamp | fecha del movimiento |
+
+El `id` no es un campo: es el identificador del documento
+(`DocumentSnapshot.id`). Se usa una **subcolección por usuario** y no una
+colección global con `uid` porque la ruta expresa la propiedad, la consulta
+no necesita filtrar por `uid` (no hay forma de "olvidar" el filtro) y la
+regla se escribe una sola vez comparando `request.auth.uid` con `{uid}`.
+`date` es `Timestamp` (no string) para ordenar y filtrar por rango.
+
+| Pieza | Archivo |
+|---|---|
+| Mapper `toMap` / `fromMap` (valores seguros si falta un campo) | `lib/features/wallet/data/mappers/movement_firestore_mapper.dart` |
+| Contrato con `watchSummary()` | `lib/features/wallet/domain/repositories/wallet_repository.dart` |
+| Stream local (`StreamController.broadcast`) | `lib/features/wallet/data/repositories/in_memory_wallet_repository.dart` |
+| Repositorio Firestore (`snapshots()`, `orderBy('date', descending: true)`, espera la sesión) | `lib/features/wallet/data/repositories/firestore_wallet_repository.dart` |
+| Selección Firestore / memoria | `lib/app.dart`, `lib/main.dart` |
+| `StreamBuilder` sobre `watchSummary()` («En vivo · N movimientos») | `lib/features/wallet/presentation/widgets/live_sync_badge.dart` |
+| Recarga al cambiar de usuario | `lib/features/wallet/presentation/widgets/session_data_listener.dart` |
+
+### Reglas (`firestore.rules`) y matriz de acceso
+
+Solo el dueño (`request.auth.uid == uid`) lee y escribe; cada escritura debe
+tener exactamente los cinco campos con su tipo y rango; todo lo demás está
+cerrado (`allow read, write: if false`).
+
+| Operación | Dueño (A) | Otro usuario (B) | Sin sesión |
+|---|---|---|---|
+| Leer su colección | Permitido | Denegado | Denegado |
+| Crear movimiento válido | Permitido | Denegado | Denegado |
+| Crear con datos inválidos (monto 0, campo extra, tipo o título inválido) | Denegado | Denegado | Denegado |
+| Actualizar | Permitido | Denegado | Denegado |
+| Eliminar | Permitido | Denegado | Denegado |
+
+Verificación reproducible contra el emulador (crea dos usuarios desechables,
+evalúa las reglas reales con sus ID tokens y no guarda claves):
+
+```bash
+firebase emulators:start --only auth,firestore     # en otra terminal
+python tool/verify_firestore_rules.py               # 15/15 casos coinciden
+```
+
+Con un proyecto real: `firebase deploy --only firestore:rules,firestore:indexes`
+y repetir los casos en el simulador de reglas de la consola.
+
+### Índices y caché
+
+- Las consultas de un campo (`orderBy('date')`) usan índices automáticos.
+- `firestore.indexes.json` declara el índice compuesto `type ASC, date DESC`
+  para filtrar por tipo y ordenar por fecha.
+- **Índice ≠ caché.** El índice acelera la consulta en el servidor. La caché
+  (persistencia sin conexión, activa por defecto en Android) guarda los
+  documentos en el dispositivo: `snapshots()` emite primero lo que hay en
+  caché y las escrituras sin red quedan pendientes hasta sincronizar. La
+  caché no reemplaza a las reglas: se evalúan cuando la operación llega al
+  servidor.
+
+### Pruebas de la Sesión 5
+
+| Archivo | Casos |
+|---|---|
+| `test/movement_firestore_mapper_test.dart` | `toMap` (5 campos, `Timestamp`, sin `id`), `fromMap` reconstruye el id, valores seguros, entero → double |
+| `test/in_memory_wallet_repository_test.dart` | estado inicial del stream, emisión tras cada cambio, varios oyentes |
+| `test/s5_live_sync_badge_test.dart` | `StreamBuilder`: espera → datos en vivo → error |
+
+### Lista de D3 (Sesión 5)
+
+- [x] Colección por usuario operativa (emulador: usuarios A y B con datos separados).
+- [x] Reglas escritas y probadas (15/15 casos).
+- [x] Mapper y modelo documentados.
+- [x] Repositorio con `snapshots()`.
+- [x] Stream consumido por la interfaz (`StreamBuilder` y `MovementsBloc`).
+- [x] Caché sin conexión explicada.
+- [x] Índice compuesto declarado.
+- [x] Aislamiento de dos usuarios.
+- [x] Pruebas y `flutter analyze` en verde.
+- [x] README y matriz de acceso.
+
 ## Sesión 4 — Navegación protegida con GoRouter (cierre de D2)
 
 Rama `sesion-04`. `go_router ^18.1.3` reemplaza la navegación imperativa y
@@ -105,11 +196,12 @@ las pantallas navegan por nombre.
 
 | Estado | `/login` | `/register` | `/home` | `/profile` | `/movement/tx-001` | Ruta inválida |
 |---|---|---|---|---|---|---|
-| Sin sesión | Permitido | Permitido | → `/login?from=/home`* | → `/login?from=/profile` | → `/login?from=/movement/tx-001` | Error |
+| Sin sesión | Permitido | Permitido | → `/login`* | → `/login?from=/profile`** | → `/login?from=/movement/tx-001` | Error |
 | Con sesión | → `/home` (o `from`) | → `/home` (o `from`) | Permitido | Permitido | Permitido | Error |
 | Sesión expirada | Permitido + aviso | Permitido | → `/login` | → `/login` | → `/login` | Error |
 
 \* `/home` no se guarda en `from` porque es el destino por defecto.
+\*\* `from` se guarda al abrir una ruta privada sin sesión (enlace profundo) o cuando la sesión expira; tras un cierre voluntario se va a `/login` sin `from`, para que otra cuenta no herede la pantalla anterior.
 `AuthInitial` lleva a `/splash` y `AuthLoading` conserva la ruta actual (no
 desmonta un formulario en envío). Nunca se redirige a la misma ruta, así no
 hay bucles. `from` solo acepta rutas internas que empiezan con `/` (no `//`):
@@ -284,6 +376,8 @@ Ver la carpeta [`docs/capturas/`](docs/capturas/).
 - Angelov, F. (2026). *flutter_bloc* (Versión 9.1.1) [Software]. https://pub.dev/packages/flutter_bloc
 - Bloc Library. (2026). *Bloc library documentation*. https://bloclibrary.dev/
 - Firebase. (2026). *Firebase Authentication documentation*. https://firebase.google.com/docs/auth
+- Firebase. (2026). *cloud_firestore* (Versión 7.1.0) [Software]. https://pub.dev/packages/cloud_firestore
+- Firebase. (2026). *Cloud Firestore security rules*. https://firebase.google.com/docs/firestore/security/get-started
 - Firebase. (2026). *Firebase Local Emulator Suite*. https://firebase.google.com/docs/emulator-suite
 - Flutter Team. (2026). *go_router* (Versión 18.1.3) [Software]. https://pub.dev/packages/go_router
 - Google. (2026). *Flutter documentation*. https://docs.flutter.dev/
