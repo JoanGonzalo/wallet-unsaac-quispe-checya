@@ -27,6 +27,9 @@ class FailingWalletRepository implements WalletRepository {
       Stream.error(Exception('Servicio no disponible'));
 
   @override
+  Future<WalletSummary> restore(String movementId) async => _fail();
+
+  @override
   Future<WalletSummary> addMovement(Movement movement) async => _fail();
 
   @override

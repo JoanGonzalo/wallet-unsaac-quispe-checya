@@ -126,7 +126,8 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(SegmentedButton<MovementFilter>),
+        // Reto 2 (S6): el filtro por tipo pasó a ChoiceChip.
+        of: find.byType(ChoiceChip),
         matching: find.text('Egresos'),
       ),
     );

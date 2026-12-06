@@ -69,6 +69,20 @@ class InMemoryWalletRepository implements WalletRepository {
   }
 
   @override
+  Future<WalletSummary> restore(String movementId) async {
+    await _simulateNetwork();
+    final index = _movements.indexWhere(
+      (m) => m.id == movementId && m.isDeleted,
+    );
+    if (index != -1) {
+      _movements[index] = _movements[index].restored().withAudit(
+        updatedAt: _clock(),
+      );
+    }
+    return _publish();
+  }
+
+  @override
   Stream<List<Movement>> watchTrash() =>
       watchSummary().map((_) => _trash()).distinct(_sameIds);
 

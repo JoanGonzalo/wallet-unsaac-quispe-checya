@@ -16,6 +16,7 @@ import 'package:wallet_unsaac/features/auth/presentation/pages/splash_page.dart'
 import 'package:wallet_unsaac/features/settings/presentation/pages/settings_page.dart';
 import 'package:wallet_unsaac/features/settings/presentation/pages/settings_section_page.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/movement_detail_page.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/pages/trash_page.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
 /// Tabla de rutas y guardián de sesión (Sesión 4).
@@ -67,6 +68,12 @@ class AppRouter {
       name: AppRoutes.movementName,
       builder: (_, state) =>
           MovementDetailPage(movementId: state.pathParameters['id']!),
+    ),
+    // Reto 3 (S6): la papelera también se apila sobre el shell.
+    GoRoute(
+      path: AppRoutes.trash,
+      name: AppRoutes.trashName,
+      builder: (_, _) => const TrashPage(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => ShellScaffold(navigationShell: shell),

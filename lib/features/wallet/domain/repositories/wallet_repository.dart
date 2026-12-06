@@ -42,6 +42,11 @@ abstract interface class WalletRepository {
   /// más antiguo.
   Stream<List<Movement>> watchTrash();
 
+  /// Reto 3 (S6): saca un movimiento de la papelera (`deletedAt` vuelve a
+  /// `null`). El id y la auditoría de creación se conservan. Si el id no
+  /// existe o no está en la papelera, devuelve el mismo resumen.
+  Future<WalletSummary> restore(String movementId);
+
   /// Vacía el historial.
   Future<WalletSummary> clearMovements();
 }

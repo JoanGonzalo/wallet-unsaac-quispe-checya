@@ -4,6 +4,7 @@ import 'package:wallet_unsaac/app.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 
 import 'support/fake_auth_repository.dart';
+import 'support/form_helpers.dart';
 
 void main() {
   testWidgets('la pantalla principal muestra el saldo de demostración', (
@@ -41,10 +42,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ingreso'));
+    // Sesión 6: el alta pasa por el formulario validado.
+    await addViaForm(tester, amount: '50');
     await tester.pumpAndSettle();
 
-    // 1,274.60 + 50.00 del ingreso de demostración.
+    // 1,274.60 + 50.00 del ingreso registrado.
     expect(find.text('S/ 1,324.60'), findsOneWidget);
   });
 

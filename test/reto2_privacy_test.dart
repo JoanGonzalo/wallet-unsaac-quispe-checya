@@ -41,10 +41,12 @@ class _CountingRepository extends InMemoryWalletRepository {
 
   int calls = 0;
 
+  /// Sesión 6: el bloc lee con `watchSummary()`; se cuentan las
+  /// suscripciones (el bloc y el indicador en vivo de S5).
   @override
-  Future<WalletSummary> loadSummary() {
+  Stream<WalletSummary> watchSummary() {
     calls++;
-    return super.loadSummary();
+    return super.watchSummary();
   }
 }
 
@@ -142,7 +144,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(repository.calls, 1);
+      final subscriptions = repository.calls;
+      expect(subscriptions, greaterThan(0));
 
       expect(find.text('S/ 480.00'), findsOneWidget); // saldo
       expect(find.text('+ S/ 500.00'), findsOneWidget); // movimiento
@@ -164,7 +167,8 @@ void main() {
       expect(find.text('S/ 20.00'), findsOneWidget); // egresos
       expect(find.text('- S/ 20.00'), findsOneWidget);
       expect(find.text(kMaskedAmount), findsNothing);
-      expect(repository.calls, 1);
+      // Ocultar/mostrar no abre suscripciones nuevas al repositorio.
+      expect(repository.calls, subscriptions);
     },
   );
 }

@@ -49,6 +49,37 @@ final class MovementRemoved extends MovementsEvent {
   List<Object?> get props => [movementId];
 }
 
+/// Reto 3 (S6): el usuario movió un movimiento a la papelera (borrado
+/// lógico con `deletedAt`).
+final class MovementTrashed extends MovementsEvent {
+  const MovementTrashed(this.movementId);
+
+  final String movementId;
+
+  @override
+  List<Object?> get props => [movementId];
+}
+
+/// Reto 3 (S6): el usuario restauró un movimiento de la papelera.
+final class MovementRestored extends MovementsEvent {
+  const MovementRestored(this.movementId);
+
+  final String movementId;
+
+  @override
+  List<Object?> get props => [movementId];
+}
+
+/// Reto 2 (S6): el usuario escribió en el buscador.
+final class MovementsSearchChanged extends MovementsEvent {
+  const MovementsSearchChanged(this.query);
+
+  final String query;
+
+  @override
+  List<Object?> get props => [query];
+}
+
 /// Reto 4 (S2): el usuario eligió qué tipo de movimientos ver.
 final class MovementsFilterChanged extends MovementsEvent {
   const MovementsFilterChanged(this.filter);

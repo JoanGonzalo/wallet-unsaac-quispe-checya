@@ -15,6 +15,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_pag
 
 import 'support/failing_wallet_repository.dart';
 import 'support/fake_auth_repository.dart';
+import 'support/form_helpers.dart';
 
 final _seed = [
   Movement(
@@ -66,7 +67,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ingreso'));
+    await addViaForm(tester);
     await tester.pump(); // procesa el evento
     await tester.pump(); // emite el fallo
     await tester.pump(const Duration(milliseconds: 750)); // animación
@@ -93,7 +94,7 @@ void main() {
     final sub = bloc.stream.listen(states.add);
     addTearDown(sub.cancel);
 
-    await tester.tap(find.text('Ingreso'));
+    await addViaForm(tester);
     await tester.pump();
     await tester.pump();
     await tester.pumpAndSettle();
@@ -137,7 +138,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ingreso'));
+    await addViaForm(tester);
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
 
