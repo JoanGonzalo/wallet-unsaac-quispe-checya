@@ -14,6 +14,9 @@ abstract final class MovementFirestoreMapper {
   static const String type = 'type';
   static const String date = 'date';
 
+  /// Reto 2 (S5): `null` si está activo; Timestamp del borrado lógico.
+  static const String deletedAt = 'deletedAt';
+
   /// Escribe los cinco campos con su tipo: `amount` number, `type` string
   /// (`income` | `expense`) y `date` Timestamp (permite ordenar y filtrar
   /// por rango; un string dependería del formato).
@@ -23,6 +26,11 @@ abstract final class MovementFirestoreMapper {
     amount: movement.amount,
     type: movement.type.name,
     date: Timestamp.fromDate(movement.date),
+    // Se escribe `null` explícito: la consulta `where('deletedAt',
+    // isNull: true)` solo encuentra documentos que tienen el campo.
+    deletedAt: movement.deletedAt == null
+        ? null
+        : Timestamp.fromDate(movement.deletedAt!),
   };
 
   /// Reconstruye el movimiento. Tolera campos faltantes o con otro tipo y
@@ -38,6 +46,7 @@ abstract final class MovementFirestoreMapper {
           ? MovementType.income
           : MovementType.expense,
       date: _date(data[date]),
+      deletedAt: data[deletedAt] == null ? null : _date(data[deletedAt]),
     );
   }
 

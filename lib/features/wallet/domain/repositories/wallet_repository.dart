@@ -32,6 +32,16 @@ abstract interface class WalletRepository {
   /// identificador no existe, devuelve el mismo resumen sin fallar.
   Future<WalletSummary> removeMovement(String movementId);
 
+  /// Reto 2 (S5): borrado lógico. Marca `deletedAt` y el movimiento deja de
+  /// aparecer en [watchSummary] y [loadSummary], pero el documento no se
+  /// borra: la papelera ([watchTrash]) se puede reconstruir y el id se
+  /// conserva.
+  Future<WalletSummary> softDelete(String movementId);
+
+  /// Reto 2 (S5): movimientos con `deletedAt`, del borrado más reciente al
+  /// más antiguo.
+  Stream<List<Movement>> watchTrash();
+
   /// Vacía el historial.
   Future<WalletSummary> clearMovements();
 }

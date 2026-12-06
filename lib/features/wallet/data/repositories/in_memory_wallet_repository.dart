@@ -15,7 +15,12 @@ class InMemoryWalletRepository implements WalletRepository {
   InMemoryWalletRepository({
     this.latency = const Duration(milliseconds: 350),
     List<Movement>? movements,
-  }) : _movements = List<Movement>.of(movements ?? _demoMovements);
+    DateTime Function()? clock,
+  }) : _movements = List<Movement>.of(movements ?? _demoMovements),
+       _clock = clock ?? DateTime.now;
+
+  /// Reloj inyectable para fechar el borrado lógico en pruebas.
+  final DateTime Function() _clock;
 
   final Duration latency;
 
@@ -43,6 +48,32 @@ class InMemoryWalletRepository implements WalletRepository {
       return WalletSummary(movements: List<Movement>.unmodifiable(inMonth));
     });
   }
+
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
+    await _simulateNetwork();
+    final index = _movements.indexWhere(
+      (m) => m.id == movementId && !m.isDeleted,
+    );
+    if (index != -1) {
+      _movements[index] = _movements[index].markDeleted(_clock());
+    }
+    return _publish();
+  }
+
+  @override
+  Stream<List<Movement>> watchTrash() =>
+      watchSummary().map((_) => _trash()).distinct(_sameIds);
+
+  List<Movement> _trash() {
+    final deleted = _movements.where((m) => m.isDeleted).toList()
+      ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
+    return List<Movement>.unmodifiable(deleted);
+  }
+
+  static bool _sameIds(List<Movement> a, List<Movement> b) =>
+      a.length == b.length &&
+      [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((same) => same);
 
   /// Emite el estado nuevo y lo devuelve (para las operaciones de escritura).
   WalletSummary _publish() {
@@ -98,8 +129,12 @@ class InMemoryWalletRepository implements WalletRepository {
   }
 
   /// Vista inmutable: la interfaz no puede alterar el estado interno.
-  WalletSummary _snapshot() =>
-      WalletSummary(movements: List<Movement>.unmodifiable(_movements));
+  /// Reto 2 (S5): solo los movimientos activos.
+  WalletSummary _snapshot() => WalletSummary(
+    movements: List<Movement>.unmodifiable(
+      _movements.where((m) => !m.isDeleted),
+    ),
+  );
 
   static final List<Movement> _demoMovements = List<Movement>.unmodifiable([
     Movement(

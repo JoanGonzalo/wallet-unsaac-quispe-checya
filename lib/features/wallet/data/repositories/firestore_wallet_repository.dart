@@ -33,10 +33,14 @@ class FirestoreWalletRepository implements WalletRepository {
       .doc(uid)
       .collection(transactionsCollection);
 
-  /// Orden por fecha descendente (índice de un campo, automático).
-  Query<Map<String, Object?>> _ordered(String uid) => _transactions(
-    uid,
-  ).orderBy(MovementFirestoreMapper.date, descending: true);
+  /// Reto 2 (S5): solo activos (`deletedAt == null`), por fecha
+  /// descendente. Igualdad en `deletedAt` + orden en `date` usa el índice
+  /// compuesto `deletedAt ASC, date DESC` de `firestore.indexes.json`.
+  Query<Map<String, Object?>> _active(String uid) =>
+      _transactions(uid).where(MovementFirestoreMapper.deletedAt, isNull: true);
+
+  Query<Map<String, Object?>> _ordered(String uid) =>
+      _active(uid).orderBy(MovementFirestoreMapper.date, descending: true);
 
   /// Espera la sesión: la app crea el repositorio antes de que Auth termine
   /// de restaurar al usuario y leer con uid nulo fallaría.
@@ -115,7 +119,7 @@ class FirestoreWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchMonth(DateTime month) {
     final range = MonthRange(month);
     return _watchForUser(
-      (uid) => _transactions(uid)
+      (uid) => _active(uid)
           .where(
             MovementFirestoreMapper.date,
             isGreaterThanOrEqualTo: Timestamp.fromDate(range.start),
@@ -152,6 +156,27 @@ class FirestoreWalletRepository implements WalletRepository {
     }
     return _toSummary(await _ordered(uid).get());
   });
+
+  /// Reto 2 (S5): solo actualiza `deletedAt` con la hora del servidor; el
+  /// documento y su id se conservan.
+  @override
+  Future<WalletSummary> softDelete(String movementId) => _guard(() async {
+    final uid = await _uid();
+    final ref = _transactions(uid).doc(movementId);
+    if ((await ref.get()).exists) {
+      await ref.update({
+        MovementFirestoreMapper.deletedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return _toSummary(await _ordered(uid).get());
+  });
+
+  @override
+  Stream<List<Movement>> watchTrash() => _watchForUser(
+    (uid) => _transactions(uid)
+        .where(MovementFirestoreMapper.deletedAt, isNull: false)
+        .orderBy(MovementFirestoreMapper.deletedAt, descending: true),
+  ).map((summary) => summary.movements);
 
   /// `delete` es idempotente en Firestore.
   @override

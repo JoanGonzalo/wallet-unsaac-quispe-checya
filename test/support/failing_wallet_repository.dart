@@ -20,6 +20,13 @@ class FailingWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchMonth(DateTime month) => watchSummary();
 
   @override
+  Future<WalletSummary> softDelete(String movementId) async => _fail();
+
+  @override
+  Stream<List<Movement>> watchTrash() =>
+      Stream.error(Exception('Servicio no disponible'));
+
+  @override
   Future<WalletSummary> addMovement(Movement movement) async => _fail();
 
   @override
