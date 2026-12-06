@@ -54,6 +54,9 @@ abstract final class AuthMessages {
       'Nombre eliminado. Se mostrará tu correo.';
   static const String noSession = 'No hay una sesión activa.';
 
+  /// Reto 2 (S4): cierre voluntario, distinto de una expiración.
+  static const String signedOut = 'Cerraste sesión correctamente.';
+
   /// Reto 3 (S3): la sesión terminó sin que el usuario la cerrara.
   static const String sessionExpired =
       'Tu sesión expiró. Vuelve a iniciar sesión para continuar.';

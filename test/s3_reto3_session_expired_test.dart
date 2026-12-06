@@ -53,7 +53,7 @@ void main() {
         AuthLoading(),
         AuthAuthenticated(testUser),
         AuthLoading(),
-        AuthUnauthenticated(),
+        AuthUnauthenticated(message: AuthMessages.signedOut),
       ],
     );
 
