@@ -51,6 +51,19 @@ class FlakyWalletRepository implements WalletRepository {
   }
 
   @override
+  Stream<WalletSummary> watchSummary() => inner.watchSummary();
+
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) => inner.watchMonth(month);
+
+  @override
+  Future<WalletSummary> softDelete(String movementId) =>
+      _write(() => inner.softDelete(movementId));
+
+  @override
+  Stream<List<Movement>> watchTrash() => inner.watchTrash();
+
+  @override
   Future<WalletSummary> loadSummary() {
     _reads++;
     if (_reads <= failures) return _fail();

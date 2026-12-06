@@ -18,6 +18,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_state.d
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_status_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_edit_dialog.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/widgets/live_sync_badge.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/seed_color_picker.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/theme_mode_button.dart';
@@ -333,11 +334,19 @@ class _SummaryView extends StatelessWidget {
                   : null,
             ),
           ),
-          Text(
-            'Últimos movimientos',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Últimos movimientos',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              // Sesión 5: StreamBuilder sobre watchSummary().
+              const LiveSyncBadge(),
+            ],
           ),
           const SizedBox(height: 8),
           if (summary.isEmpty)

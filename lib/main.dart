@@ -32,7 +32,11 @@ Future<void> main() async {
       themePreferences: themePreferences,
       initialThemeMode: themePreferences.loadMode(),
       initialSeedColor: themePreferences.loadSeedColor(),
-      repository: _buildRepository(),
+      // Sesión 5: con Firebase listo (proyecto real o emulador) la app usa
+      // Firestore; las opciones de demostración fuerzan el modo en memoria.
+      repository: firebaseStatus.isReady && !_demoOverrides
+          ? null
+          : _buildRepository(),
       authRepository: _demoSessionTtlS > 0 && !firebaseStatus.isReady
           ? InMemoryAuthRepository(
               sessionTtl: const Duration(seconds: _demoSessionTtlS),
@@ -62,6 +66,12 @@ const int _demoWriteFailures = int.fromEnvironment('DEMO_WRITE_FAILURES');
 /// Reto 3 (S3): `--dart-define=DEMO_SESSION_TTL_S=20` hace expirar la sesión
 /// local a los 20 s para ver el aviso de expiración.
 const int _demoSessionTtlS = int.fromEnvironment('DEMO_SESSION_TTL_S');
+
+/// `true` si se pidió alguna opción de demostración del repositorio.
+bool get _demoOverrides =>
+    _demoFailures > 0 ||
+    _demoWriteFailures > 0 ||
+    const bool.hasEnvironment('DEMO_LATENCY_MS');
 
 WalletRepository _buildRepository() {
   const latency = Duration(milliseconds: _demoLatencyMs);

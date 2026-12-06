@@ -6,6 +6,7 @@ import 'package:wallet_unsaac/core/router/app_routes.dart';
 import 'package:wallet_unsaac/core/router/go_router_refresh_stream.dart';
 import 'package:wallet_unsaac/core/router/route_error_page.dart';
 import 'package:wallet_unsaac/core/router/shell_scaffold.dart';
+import 'package:wallet_unsaac/features/auth/domain/failures/auth_failure.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
 import 'package:wallet_unsaac/features/auth/presentation/pages/login_page.dart';
@@ -139,9 +140,12 @@ class AppRouter {
       case AuthAuthenticated():
         if (isSplash || isPublic) return _safeFrom(from) ?? AppRoutes.home;
         return null;
-      case AuthUnauthenticated():
+      case AuthUnauthenticated(:final message):
         if (isPublic) return null;
         if (isSplash) return _withFrom(AppRoutes.login, _parse(from));
+        // Tras un cierre voluntario no se recuerda la ubicación: la próxima
+        // cuenta que entre no debe heredar la pantalla de la anterior.
+        if (message == AuthMessages.signedOut) return AppRoutes.login;
         return _withFrom(AppRoutes.login, state.uri);
     }
   }

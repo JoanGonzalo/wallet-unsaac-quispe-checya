@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:wallet_unsaac/features/wallet/domain/entities/month_range.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -12,13 +15,82 @@ class InMemoryWalletRepository implements WalletRepository {
   InMemoryWalletRepository({
     this.latency = const Duration(milliseconds: 350),
     List<Movement>? movements,
-  }) : _movements = List<Movement>.of(movements ?? _demoMovements);
+    DateTime Function()? clock,
+    this.ownerId = 'local-user',
+  }) : _movements = List<Movement>.of(movements ?? _demoMovements),
+       _clock = clock ?? DateTime.now;
+
+  /// Reto 3 (S5): autor que se registra en `createdBy` en el modo local.
+  final String ownerId;
+
+  /// Reloj inyectable para fechar el borrado lógico en pruebas.
+  final DateTime Function() _clock;
 
   final Duration latency;
 
   /// Lista propia y mutable. Se copia la semilla para no modificar la lista
   /// de demostración ni la que recibe una prueba.
   final List<Movement> _movements;
+
+  /// Sesión 5: difunde cada cambio a todos los oyentes (base del modo local
+  /// y de las pruebas sin Firebase).
+  final _changes = StreamController<WalletSummary>.broadcast();
+
+  @override
+  Stream<WalletSummary> watchSummary() async* {
+    yield _snapshot();
+    yield* _changes.stream;
+  }
+
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) {
+    final range = MonthRange(month);
+    return watchSummary().map((summary) {
+      final inMonth =
+          summary.movements.where((m) => range.contains(m.date)).toList()
+            ..sort((a, b) => b.date.compareTo(a.date));
+      return WalletSummary(movements: List<Movement>.unmodifiable(inMonth));
+    });
+  }
+
+  @override
+  Future<WalletSummary> softDelete(String movementId) async {
+    await _simulateNetwork();
+    final index = _movements.indexWhere(
+      (m) => m.id == movementId && !m.isDeleted,
+    );
+    if (index != -1) {
+      final now = _clock();
+      _movements[index] = _movements[index]
+          .markDeleted(now)
+          .withAudit(updatedAt: now);
+    }
+    return _publish();
+  }
+
+  @override
+  Stream<List<Movement>> watchTrash() =>
+      watchSummary().map((_) => _trash()).distinct(_sameIds);
+
+  List<Movement> _trash() {
+    final deleted = _movements.where((m) => m.isDeleted).toList()
+      ..sort((a, b) => b.deletedAt!.compareTo(a.deletedAt!));
+    return List<Movement>.unmodifiable(deleted);
+  }
+
+  static bool _sameIds(List<Movement> a, List<Movement> b) =>
+      a.length == b.length &&
+      [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((same) => same);
+
+  /// Emite el estado nuevo y lo devuelve (para las operaciones de escritura).
+  WalletSummary _publish() {
+    final summary = _snapshot();
+    _changes.add(summary);
+    return summary;
+  }
+
+  /// Libera el controlador (pruebas).
+  Future<void> dispose() => _changes.close();
 
   @override
   Future<WalletSummary> loadSummary() async {
@@ -29,8 +101,12 @@ class InMemoryWalletRepository implements WalletRepository {
   @override
   Future<WalletSummary> addMovement(Movement movement) async {
     await _simulateNetwork();
-    _movements.add(movement);
-    return _snapshot();
+    final now = _clock();
+    // Reto 3 (S5): auditoría también en el modo local.
+    _movements.add(
+      movement.withAudit(createdAt: now, updatedAt: now, createdBy: ownerId),
+    );
+    return _publish();
   }
 
   @override
@@ -38,23 +114,36 @@ class InMemoryWalletRepository implements WalletRepository {
     await _simulateNetwork();
     final index = _movements.indexWhere((item) => item.id == movement.id);
     if (index != -1) {
-      _movements[index] = movement;
+      final previous = _movements[index];
+      // Reto 3 (S5): createdAt/createdBy no cambian; updatedAt sí.
+      _movements[index] = Movement(
+        id: previous.id,
+        title: movement.title,
+        category: movement.category,
+        amount: movement.amount,
+        type: movement.type,
+        date: movement.date,
+        deletedAt: previous.deletedAt,
+        createdAt: previous.createdAt,
+        createdBy: previous.createdBy,
+        updatedAt: _clock(),
+      );
     }
-    return _snapshot();
+    return _publish();
   }
 
   @override
   Future<WalletSummary> removeMovement(String movementId) async {
     await _simulateNetwork();
     _movements.removeWhere((movement) => movement.id == movementId);
-    return _snapshot();
+    return _publish();
   }
 
   @override
   Future<WalletSummary> clearMovements() async {
     await _simulateNetwork();
     _movements.clear();
-    return _snapshot();
+    return _publish();
   }
 
   Future<void> _simulateNetwork() async {
@@ -64,8 +153,12 @@ class InMemoryWalletRepository implements WalletRepository {
   }
 
   /// Vista inmutable: la interfaz no puede alterar el estado interno.
-  WalletSummary _snapshot() =>
-      WalletSummary(movements: List<Movement>.unmodifiable(_movements));
+  /// Reto 2 (S5): solo los movimientos activos.
+  WalletSummary _snapshot() => WalletSummary(
+    movements: List<Movement>.unmodifiable(
+      _movements.where((m) => !m.isDeleted),
+    ),
+  );
 
   static final List<Movement> _demoMovements = List<Movement>.unmodifiable([
     Movement(

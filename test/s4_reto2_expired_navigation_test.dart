@@ -50,6 +50,8 @@ void main() {
 
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.text(AuthMessages.signedOut), findsOneWidget);
+      // El cierre voluntario no recuerda /profile para la próxima cuenta.
+      expect(locationOf(tester), AppRoutes.login);
       expect(find.text(AuthMessages.sessionExpired), findsNothing);
       expect(find.text(AuthMessageListener.reloginLabel), findsNothing);
     });
