@@ -69,6 +69,28 @@ def fields(title='Pasaje', amount=3.5, type_='expense',
     return {'fields': f}
 
 
+def month_query(uid, token, start, end):
+    """Reto 1 (S5): where('date', >= start), where('date', < end), orderBy desc."""
+    body = {'structuredQuery': {
+        'from': [{'collectionId': 'transactions'}],
+        'where': {'compositeFilter': {'op': 'AND', 'filters': [
+            {'fieldFilter': {'field': {'fieldPath': 'date'},
+                             'op': 'GREATER_THAN_OR_EQUAL',
+                             'value': {'timestampValue': start}}},
+            {'fieldFilter': {'field': {'fieldPath': 'date'},
+                             'op': 'LESS_THAN',
+                             'value': {'timestampValue': end}}},
+        ]}},
+        'orderBy': [{'field': {'fieldPath': 'date'}, 'direction': 'DESCENDING'}],
+    }}
+    status, res = call('POST', f'{DOCS}/users/{uid}:runQuery', body, token)
+    if 200 <= status < 300 and isinstance(res, list):
+        ids = [r['document']['name'].rsplit('/', 1)[-1]
+               for r in res if 'document' in r]
+        return status, ids
+    return status, res
+
+
 def tx(uid, doc=None):
     base = f'{DOCS}/users/{uid}/transactions'
     return base if doc is None else f'{base}/{doc}'
@@ -111,6 +133,12 @@ def main():
         ('A crea con título vacío', False,
          lambda: call('POST', tx(uid_a) + '?documentId=tx-a5',
                       fields(title=''), tok_a)),
+        ('A consulta noviembre (rango + orden desc)', True,
+         lambda: month_query(uid_a, tok_a, '2026-11-01T05:00:00Z',
+                             '2026-12-01T05:00:00Z')),
+        ('B consulta noviembre en la ruta de A', False,
+         lambda: month_query(uid_a, tok_b, '2026-11-01T05:00:00Z',
+                             '2026-12-01T05:00:00Z')),
         ('A actualiza su movimiento', True,
          lambda: call('PATCH', tx(uid_a, 'tx-a1'), fields(amount=4.0), tok_a)),
     ]

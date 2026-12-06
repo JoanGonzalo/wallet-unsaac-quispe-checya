@@ -16,6 +16,11 @@ abstract interface class WalletRepository {
   /// detrás hay Firestore o memoria.
   Stream<WalletSummary> watchSummary();
 
+  /// Reto 1 (S5): movimientos del mes de [month] (del día 1 a las 00:00 al
+  /// día 1 del mes siguiente, sin incluirlo), del más reciente al más
+  /// antiguo.
+  Stream<WalletSummary> watchMonth(DateTime month);
+
   /// Agrega [movement] y devuelve el resumen resultante.
   Future<WalletSummary> addMovement(Movement movement);
 

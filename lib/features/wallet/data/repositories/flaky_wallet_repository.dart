@@ -54,6 +54,9 @@ class FlakyWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchSummary() => inner.watchSummary();
 
   @override
+  Stream<WalletSummary> watchMonth(DateTime month) => inner.watchMonth(month);
+
+  @override
   Future<WalletSummary> loadSummary() {
     _reads++;
     if (_reads <= failures) return _fail();
