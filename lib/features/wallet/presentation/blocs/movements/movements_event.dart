@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_state.dart';
 
 /// Intenciones que la interfaz puede enviar al [MovementsBloc].
 ///
@@ -46,6 +47,16 @@ final class MovementRemoved extends MovementsEvent {
 
   @override
   List<Object?> get props => [movementId];
+}
+
+/// Reto 4 (S2): el usuario eligió qué tipo de movimientos ver.
+final class MovementsFilterChanged extends MovementsEvent {
+  const MovementsFilterChanged(this.filter);
+
+  final MovementFilter filter;
+
+  @override
+  List<Object?> get props => [filter];
 }
 
 /// El usuario vació el historial.

@@ -53,6 +53,22 @@ class WalletHomePage extends StatelessWidget {
 
   static const String retryLabel = 'Reintentar';
 
+  static WalletSummary? _summaryOf(MovementsState state) => switch (state) {
+    MovementsReady(:final summary) => summary,
+    MovementsFailure(:final previous?) => previous.summary,
+    _ => null,
+  };
+
+  static bool _shouldRebuildView(
+    MovementsState previous,
+    MovementsState current,
+  ) {
+    final sameView =
+        previous.runtimeType == current.runtimeType ||
+        (_summaryOf(previous) != null && _summaryOf(current) != null);
+    return !sameView || _summaryOf(previous) != _summaryOf(current);
+  }
+
   void _showFailure(BuildContext context, MovementsState state) {
     if (state is! MovementsFailure) return;
     final bloc = context.read<MovementsBloc>();
@@ -117,6 +133,10 @@ class WalletHomePage extends StatelessWidget {
             current is MovementsFailure && previous != current,
         listener: _showFailure,
         child: BlocBuilder<MovementsBloc, MovementsState>(
+          // Reto 4 (S2): cambiar el filtro o el indicador de guardado no
+          // reconstruye la vista completa (ni la tarjeta de saldo); de eso
+          // se encargan los BlocSelector internos.
+          buildWhen: _shouldRebuildView,
           builder: (context, state) => switch (state) {
             MovementsInitial() || MovementsLoading() => const Center(
               child: CircularProgressIndicator(
@@ -155,6 +175,7 @@ class _SummaryView extends StatelessWidget {
   final FirebaseStatus firebaseStatus;
 
   static const Key savingKey = Key('movements-saving');
+  static const Key filterKey = Key('movements-filter');
 
   /// Movimiento de demostración con identificador único. En un producto real
   /// el identificador lo genera el backend o un UUID.
@@ -249,24 +270,71 @@ class _SummaryView extends StatelessWidget {
           if (summary.isEmpty)
             const _EmptyMovements()
           else
-            for (final movement in summary.movements) ...[
-              MovementTile(
-                key: ValueKey(movement.id),
-                movement: movement,
-                hideAmount: privacy.hideBalance,
-                onDelete: () => bloc.add(MovementRemoved(movement.id)),
-                onEdit: () async {
-                  final edited = await MovementEditDialog.show(
-                    context,
-                    movement,
-                  );
-                  if (edited != null && edited != movement) {
-                    bloc.add(MovementUpdated(edited));
-                  }
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
+            // Reto 4 (S2): solo el filtro y la lista dependen del filtro.
+            BlocSelector<MovementsBloc, MovementsState, MovementFilter>(
+              selector: (state) => switch (state) {
+                MovementsReady(:final filter) => filter,
+                MovementsFailure(:final previous?) => previous.filter,
+                _ => MovementFilter.all,
+              },
+              builder: (context, filter) {
+                final visible = MovementsReady(
+                  summary,
+                  filter: filter,
+                ).visibleMovements;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SegmentedButton<MovementFilter>(
+                      key: filterKey,
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: MovementFilter.all,
+                          label: Text('Todos'),
+                        ),
+                        ButtonSegment(
+                          value: MovementFilter.income,
+                          label: Text('Ingresos'),
+                          icon: Icon(Icons.south_west_rounded),
+                        ),
+                        ButtonSegment(
+                          value: MovementFilter.expense,
+                          label: Text('Egresos'),
+                          icon: Icon(Icons.north_east_rounded),
+                        ),
+                      ],
+                      selected: {filter},
+                      onSelectionChanged: (selection) =>
+                          bloc.add(MovementsFilterChanged(selection.first)),
+                    ),
+                    const SizedBox(height: 12),
+                    if (visible.isEmpty)
+                      const _EmptyMovements(
+                        message: 'No hay movimientos de este tipo.',
+                      ),
+                    for (final movement in visible) ...[
+                      MovementTile(
+                        key: ValueKey(movement.id),
+                        movement: movement,
+                        hideAmount: privacy.hideBalance,
+                        onDelete: () => bloc.add(MovementRemoved(movement.id)),
+                        onEdit: () async {
+                          final edited = await MovementEditDialog.show(
+                            context,
+                            movement,
+                          );
+                          if (edited != null && edited != movement) {
+                            bloc.add(MovementUpdated(edited));
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                );
+              },
+            ),
           const SizedBox(height: 12),
           FirebaseStatusCard(status: firebaseStatus),
           const SizedBox(height: 16),
@@ -326,7 +394,9 @@ class _ErrorView extends StatelessWidget {
 }
 
 class _EmptyMovements extends StatelessWidget {
-  const _EmptyMovements();
+  const _EmptyMovements({this.message = 'Todavía no registraste movimientos.'});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -341,7 +411,7 @@ class _EmptyMovements extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
-            const Text('Todavía no registraste movimientos.'),
+            Text(message, textAlign: TextAlign.center),
           ],
         ),
       ),
