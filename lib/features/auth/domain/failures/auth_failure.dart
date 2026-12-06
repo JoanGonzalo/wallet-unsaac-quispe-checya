@@ -42,6 +42,11 @@ abstract final class AuthMessages {
       'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
   static const String network =
       'No se pudo conectar. Revisa tu conexión a Internet.';
+
+  /// Reto 1 (S3): mismo texto exista o no la cuenta.
+  static const String passwordResetSent =
+      'Si el correo está registrado, recibirás un enlace para restablecer '
+      'tu contraseña.';
   static const String unknown =
       'Ocurrió un error inesperado. Inténtalo de nuevo.';
 

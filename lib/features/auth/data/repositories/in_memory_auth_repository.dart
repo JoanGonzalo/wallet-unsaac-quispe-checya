@@ -97,6 +97,16 @@ class InMemoryAuthRepository implements AuthRepository {
     _emit(null);
   }
 
+  /// Correos a los que se "envió" un enlace (solo para la demostración).
+  final List<String> resetRequests = [];
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _wait();
+    // Se registra la solicitud exista o no la cuenta: la respuesta es igual.
+    resetRequests.add(_normalize(email));
+  }
+
   void _emit(AuthUser? user) {
     _current = user;
     _controller.add(user);

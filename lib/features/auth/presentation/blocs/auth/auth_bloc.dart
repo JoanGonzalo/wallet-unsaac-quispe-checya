@@ -16,6 +16,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLoginRequested>(_onLogin);
     on<AuthRegisterRequested>(_onRegister);
     on<AuthLogoutRequested>(_onLogout);
+    on<AuthPasswordResetRequested>(_onPasswordReset);
   }
 
   final AuthRepository _repository;
@@ -93,6 +94,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       _restoreAfterLogoutFailure(emit, previous, error.message);
     } on Exception {
       _restoreAfterLogoutFailure(emit, previous, AuthMessages.unknown);
+    }
+  }
+
+  /// Reto 1 (S3): el resultado correcto es siempre el mismo mensaje genérico;
+  /// solo se informan errores que el usuario puede corregir (formato, red).
+  Future<void> _onPasswordReset(
+    AuthPasswordResetRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state is AuthLoading) return;
+    emit(const AuthLoading());
+    try {
+      await _repository.sendPasswordResetEmail(event.email);
+      if (emit.isDone) return;
+      emit(const AuthUnauthenticated(message: AuthMessages.passwordResetSent));
+    } on AuthException catch (error) {
+      if (emit.isDone) return;
+      emit(AuthUnauthenticated(message: error.message));
+    } on Exception {
+      if (emit.isDone) return;
+      emit(const AuthUnauthenticated(message: AuthMessages.unknown));
     }
   }
 

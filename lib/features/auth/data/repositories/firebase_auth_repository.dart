@@ -52,6 +52,18 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on fb.FirebaseAuthException catch (error) {
+      final failure = mapFirebaseAuthException(error);
+      // Un correo sin cuenta no se distingue de uno registrado.
+      if (failure.reason == AuthFailureReason.invalidCredentials) return;
+      throw failure;
+    }
+  }
+
   Future<AuthUser> _authenticate(
     Future<fb.UserCredential> Function() action,
   ) async {
