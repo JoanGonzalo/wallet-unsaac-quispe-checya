@@ -188,6 +188,16 @@ def main():
                         {'deletedAt': {'stringValue': 'ayer'}})),
         ('B envía a la papelera un movimiento de A', False,
          lambda: update(uid_a, 'tx-a6', tok_b, {'deletedAt': ts})),
+        # S6 Reto 3: restaurar desde la papelera.
+        ('B restaura un movimiento de A', False,
+         lambda: update(uid_a, 'tx-a6', tok_b,
+                        {'deletedAt': {'nullValue': None}})),
+        ('A restaura sin actualizar updatedAt', False,
+         lambda: update(uid_a, 'tx-a6', tok_a,
+                        {'deletedAt': {'nullValue': None}}, stamp=False)),
+        ('A restaura su movimiento (deletedAt = null)', True,
+         lambda: update(uid_a, 'tx-a6', tok_a,
+                        {'deletedAt': {'nullValue': None}})),
         # Reto 3: auditoría.
         ('A crea sin campos de auditoría', False,
          lambda: create(uid_a, 'tx-a8', tok_a, uid_a, audit=False)),
