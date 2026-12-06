@@ -139,9 +139,10 @@ class FirestoreWalletRepository implements WalletRepository {
   @override
   Future<WalletSummary> addMovement(Movement movement) => _guard(() async {
     final uid = await _uid();
+    // Reto 3 (S5): el alta registra autor y fechas del servidor.
     await _transactions(
       uid,
-    ).doc(movement.id).set(MovementFirestoreMapper.toMap(movement));
+    ).doc(movement.id).set(MovementFirestoreMapper.toCreateMap(movement, uid));
     return _toSummary(await _ordered(uid).get());
   });
 
@@ -152,7 +153,8 @@ class FirestoreWalletRepository implements WalletRepository {
     final uid = await _uid();
     final ref = _transactions(uid).doc(movement.id);
     if ((await ref.get()).exists) {
-      await ref.set(MovementFirestoreMapper.toMap(movement));
+      // Reto 3 (S5): `update` conserva createdAt/createdBy del documento.
+      await ref.update(MovementFirestoreMapper.toUpdateMap(movement));
     }
     return _toSummary(await _ordered(uid).get());
   });
@@ -166,6 +168,7 @@ class FirestoreWalletRepository implements WalletRepository {
     if ((await ref.get()).exists) {
       await ref.update({
         MovementFirestoreMapper.deletedAt: FieldValue.serverTimestamp(),
+        MovementFirestoreMapper.updatedAt: FieldValue.serverTimestamp(),
       });
     }
     return _toSummary(await _ordered(uid).get());

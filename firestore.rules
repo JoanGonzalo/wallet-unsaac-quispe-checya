@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Wallet UNSAAC — reglas de Cloud Firestore (Sesión 5).
+// Wallet UNSAAC — reglas de Cloud Firestore (Sesión 5 y retos).
 // Ruta: users/{uid}/transactions/{txId}. Solo el dueño lee y escribe sus
 // movimientos, y cada escritura se valida campo por campo.
 service cloud.firestore {
@@ -10,11 +10,12 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    // Los cinco campos del modelo, con su tipo y rango, más el campo
-    // opcional deletedAt del borrado lógico (Reto 2).
+    // Los cinco campos del modelo con su tipo y rango, el borrado lógico
+    // (Reto 2) y la auditoría (Reto 3). Nada más.
     function isValidMovement(data) {
       return data.keys().hasOnly(['title', 'category', 'amount', 'type', 'date',
-                                  'deletedAt'])
+                                  'deletedAt', 'createdAt', 'updatedAt',
+                                  'createdBy'])
         && data.keys().hasAll(['title', 'category', 'amount', 'type', 'date'])
         && data.title is string
         && data.title.size() >= 1 && data.title.size() <= 120
@@ -22,8 +23,25 @@ service cloud.firestore {
         && data.amount is number && data.amount > 0
         && data.type in ['income', 'expense']
         && data.date is timestamp
-        && (!('deletedAt' in data) || data.deletedAt == null
+        && (data.get('deletedAt', null) == null
             || data.deletedAt is timestamp);
+    }
+
+    // Reto 3: al crear, el autor es quien escribe y las fechas son las del
+    // servidor (serverTimestamp == request.time).
+    function hasCreationAudit(data) {
+      return data.keys().hasAll(['createdAt', 'updatedAt', 'createdBy'])
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    // Reto 3: al editar, createdAt y createdBy no cambian y updatedAt es la
+    // hora del servidor. `get` tolera documentos anteriores a la auditoría.
+    function keepsAudit(data, previous) {
+      return data.get('createdAt', null) == previous.get('createdAt', null)
+        && data.get('createdBy', null) == previous.get('createdBy', null)
+        && data.get('updatedAt', null) == request.time;
     }
 
     match /users/{uid}/transactions/{txId} {
@@ -31,9 +49,11 @@ service cloud.firestore {
       // Reto 2: un movimiento nace activo (deletedAt nulo o ausente).
       allow create: if isOwner(uid)
         && isValidMovement(request.resource.data)
-        && request.resource.data.get('deletedAt', null) == null;
+        && request.resource.data.get('deletedAt', null) == null
+        && hasCreationAudit(request.resource.data);
       allow update: if isOwner(uid)
-        && isValidMovement(request.resource.data);
+        && isValidMovement(request.resource.data)
+        && keepsAudit(request.resource.data, resource.data);
       allow delete: if isOwner(uid);
     }
 

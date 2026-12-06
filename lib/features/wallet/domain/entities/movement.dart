@@ -21,6 +21,9 @@ class Movement extends Equatable {
     required this.type,
     required this.date,
     this.deletedAt,
+    this.createdAt,
+    this.updatedAt,
+    this.createdBy,
   });
 
   final String id;
@@ -35,6 +38,13 @@ class Movement extends Equatable {
   final DateTime? deletedAt;
 
   bool get isDeleted => deletedAt != null;
+
+  /// Reto 3 (S5): auditoría. Las fija el servidor (`createdAt`, `updatedAt`)
+  /// y la regla (`createdBy` = uid autenticado). Son metadatos: no forman
+  /// parte de [props], así la igualdad compara el contenido del movimiento.
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final String? createdBy;
 
   bool get isIncome => type == MovementType.income;
 
@@ -58,8 +68,29 @@ class Movement extends Equatable {
       type: type ?? this.type,
       date: date ?? this.date,
       deletedAt: deletedAt,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      createdBy: createdBy,
     );
   }
+
+  /// Reto 3 (S5): copia con los campos de auditoría.
+  Movement withAudit({
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? createdBy,
+  }) => Movement(
+    id: id,
+    title: title,
+    category: category,
+    amount: amount,
+    type: type,
+    date: date,
+    deletedAt: deletedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    createdBy: createdBy ?? this.createdBy,
+  );
 
   /// Reto 2 (S5): copia marcada como borrada en [at].
   Movement markDeleted(DateTime at) => _withDeletedAt(at);
@@ -75,6 +106,9 @@ class Movement extends Equatable {
     type: type,
     date: date,
     deletedAt: at,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+    createdBy: createdBy,
   );
 
   @override

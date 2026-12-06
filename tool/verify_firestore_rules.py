@@ -66,7 +66,47 @@ def fields(title='Pasaje', amount=3.5, type_='expense',
         'date': {'timestampValue': date},
     }
     f.update(extra)
-    return {'fields': f}
+    return f
+
+
+def doc_name(uid, doc):
+    return (f'projects/{PROJECT}/databases/(default)/documents'
+            f'/users/{uid}/transactions/{doc}')
+
+
+def commit(write, token):
+    return call('POST', f'{DOCS}:commit', {'writes': [write]}, token)
+
+
+def server_time(*paths):
+    return [{'fieldPath': p, 'setToServerValue': 'REQUEST_TIME'} for p in paths]
+
+
+def create(uid, doc, token, created_by, audit=True, **overrides):
+    """Alta como la hace la app: contenido + createdBy + fechas del servidor
+    (Reto 3). `overrides` cambia campos para probar datos inválidos."""
+    f = fields(**{k: v for k, v in overrides.items()
+                  if k in ('title', 'amount', 'type_', 'date')})
+    f.update({k: v for k, v in overrides.items()
+              if k not in ('title', 'amount', 'type_', 'date')})
+    write = {'update': {'name': doc_name(uid, doc), 'fields': f},
+             'currentDocument': {'exists': False}}
+    if audit:
+        f.setdefault('createdBy', {'stringValue': created_by})
+        transforms = [p for p in ('createdAt', 'updatedAt') if p not in f]
+        if transforms:
+            write['updateTransforms'] = server_time(*transforms)
+    return commit(write, token)
+
+
+def update(uid, doc, token, values, stamp=True):
+    """Edición parcial (updateMask) con updatedAt del servidor (Reto 3)."""
+    write = {'update': {'name': doc_name(uid, doc), 'fields': values},
+             'updateMask': {'fieldPaths': list(values)},
+             'currentDocument': {'exists': True}}
+    if stamp:
+        write['updateTransforms'] = server_time('updatedAt')
+    return commit(write, token)
 
 
 def month_query(uid, token, start, end):
@@ -83,12 +123,7 @@ def month_query(uid, token, start, end):
         ]}},
         'orderBy': [{'field': {'fieldPath': 'date'}, 'direction': 'DESCENDING'}],
     }}
-    status, res = call('POST', f'{DOCS}/users/{uid}:runQuery', body, token)
-    if 200 <= status < 300 and isinstance(res, list):
-        ids = [r['document']['name'].rsplit('/', 1)[-1]
-               for r in res if 'document' in r]
-        return status, ids
-    return status, res
+    return call('POST', f'{DOCS}/users/{uid}:runQuery', body, token)
 
 
 def tx(uid, doc=None):
@@ -106,9 +141,12 @@ def main():
         print(f'Usuario de la app: {mail}  uid={uid}')
     print()
 
+    ts = {'timestampValue': '2026-12-06T15:00:00Z'}
+    nov = ('2026-11-01T05:00:00Z', '2026-12-01T05:00:00Z')
     cases = [
+        # Sesión 5: aislamiento por uid y validación.
         ('A crea un movimiento válido en su ruta', True,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a1', fields(), tok_a)),
+         lambda: create(uid_a, 'tx-a1', tok_a, uid_a)),
         ('A lee su propia colección', True,
          lambda: call('GET', tx(uid_a), token=tok_a)),
         ('B lee la colección de A', False,
@@ -116,59 +154,63 @@ def main():
         ('B lee un documento de A', False,
          lambda: call('GET', tx(uid_a, 'tx-a1'), token=tok_b)),
         ('B escribe en la ruta de A', False,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-b1', fields(), tok_b)),
+         lambda: create(uid_a, 'tx-b1', tok_b, uid_b)),
         ('B elimina un movimiento de A', False,
          lambda: call('DELETE', tx(uid_a, 'tx-a1'), token=tok_b)),
         ('Sin sesión lee la colección de A', False,
          lambda: call('GET', tx(uid_a))),
         ('A crea con monto 0', False,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a2',
-                      fields(amount=0), tok_a)),
+         lambda: create(uid_a, 'tx-a2', tok_a, uid_a, amount=0)),
         ('A crea con un campo extra', False,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a3',
-                      fields(admin={'booleanValue': True}), tok_a)),
+         lambda: create(uid_a, 'tx-a3', tok_a, uid_a,
+                        admin={'booleanValue': True})),
         ('A crea con tipo inválido', False,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a4',
-                      fields(type_='regalo'), tok_a)),
+         lambda: create(uid_a, 'tx-a4', tok_a, uid_a, type_='regalo')),
         ('A crea con título vacío', False,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a5',
-                      fields(title=''), tok_a)),
-        ('A consulta noviembre (rango + orden desc)', True,
-         lambda: month_query(uid_a, tok_a, '2026-11-01T05:00:00Z',
-                             '2026-12-01T05:00:00Z')),
-        ('B consulta noviembre en la ruta de A', False,
-         lambda: month_query(uid_a, tok_b, '2026-11-01T05:00:00Z',
-                             '2026-12-01T05:00:00Z')),
+         lambda: create(uid_a, 'tx-a5', tok_a, uid_a, title='')),
         ('A actualiza su movimiento', True,
-         lambda: call('PATCH', tx(uid_a, 'tx-a1'), fields(amount=4.0), tok_a)),
+         lambda: update(uid_a, 'tx-a1', tok_a, {'amount': {'doubleValue': 4.0}})),
+        # Reto 1: consulta por rango.
+        ('A consulta noviembre (rango + orden desc)', True,
+         lambda: month_query(uid_a, tok_a, *nov)),
+        ('B consulta noviembre en la ruta de A', False,
+         lambda: month_query(uid_a, tok_b, *nov)),
+        # Reto 2: borrado lógico.
+        ('A crea con deletedAt nulo explícito', True,
+         lambda: create(uid_a, 'tx-a6', tok_a, uid_a,
+                        deletedAt={'nullValue': None})),
+        ('A envía su movimiento a la papelera', True,
+         lambda: update(uid_a, 'tx-a6', tok_a, {'deletedAt': ts})),
+        ('A crea un movimiento ya borrado', False,
+         lambda: create(uid_a, 'tx-a7', tok_a, uid_a, deletedAt=ts)),
+        ('A marca deletedAt con un string', False,
+         lambda: update(uid_a, 'tx-a6', tok_a,
+                        {'deletedAt': {'stringValue': 'ayer'}})),
+        ('B envía a la papelera un movimiento de A', False,
+         lambda: update(uid_a, 'tx-a6', tok_b, {'deletedAt': ts})),
+        # Reto 3: auditoría.
+        ('A crea sin campos de auditoría', False,
+         lambda: create(uid_a, 'tx-a8', tok_a, uid_a, audit=False)),
+        ('A crea firmando como B (createdBy falso)', False,
+         lambda: create(uid_a, 'tx-a9', tok_a, uid_b)),
+        ('A crea con createdAt elegido por el cliente', False,
+         lambda: create(uid_a, 'tx-a10', tok_a, uid_a, createdAt=ts)),
+        ('A edita y cambia createdAt', False,
+         lambda: update(uid_a, 'tx-a1', tok_a, {'createdAt': ts})),
+        ('A edita y cambia createdBy', False,
+         lambda: update(uid_a, 'tx-a1', tok_a,
+                        {'createdBy': {'stringValue': uid_b}})),
+        ('A edita sin actualizar updatedAt', False,
+         lambda: update(uid_a, 'tx-a1', tok_a,
+                        {'title': {'stringValue': 'Pasaje UNSAAC'}},
+                        stamp=False)),
+        ('A edita conservando la auditoría', True,
+         lambda: update(uid_a, 'tx-a1', tok_a,
+                        {'title': {'stringValue': 'Pasaje UNSAAC'}})),
     ]
     for uid, mail in others:
         cases.append((f'B lee la colección de {mail}', False,
                       lambda uid=uid: call('GET', tx(uid), token=tok_b)))
-    # Reto 2 (S5): borrado lógico.
-    cases += [
-        ('A crea con deletedAt nulo explícito', True,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a6',
-                      fields(deletedAt={'nullValue': None}), tok_a)),
-        ('A envía su movimiento a la papelera (deletedAt)', True,
-         lambda: call('PATCH', tx(uid_a, 'tx-a6')
-                      + '?updateMask.fieldPaths=deletedAt',
-                      {'fields': {'deletedAt': {
-                          'timestampValue': '2026-12-06T15:00:00Z'}}}, tok_a)),
-        ('A crea un movimiento ya borrado', False,
-         lambda: call('POST', tx(uid_a) + '?documentId=tx-a7',
-                      fields(deletedAt={
-                          'timestampValue': '2026-12-06T15:00:00Z'}), tok_a)),
-        ('A marca deletedAt con un string', False,
-         lambda: call('PATCH', tx(uid_a, 'tx-a6')
-                      + '?updateMask.fieldPaths=deletedAt',
-                      {'fields': {'deletedAt': {'stringValue': 'ayer'}}}, tok_a)),
-        ('B envía a la papelera un movimiento de A', False,
-         lambda: call('PATCH', tx(uid_a, 'tx-a6')
-                      + '?updateMask.fieldPaths=deletedAt',
-                      {'fields': {'deletedAt': {
-                          'timestampValue': '2026-12-06T15:00:00Z'}}}, tok_b)),
-    ]
     cases.append(('A elimina su movimiento', True,
                   lambda: call('DELETE', tx(uid_a, 'tx-a1'), token=tok_a)))
 

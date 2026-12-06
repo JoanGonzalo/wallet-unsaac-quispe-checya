@@ -17,6 +17,29 @@ abstract final class MovementFirestoreMapper {
   /// Reto 2 (S5): `null` si está activo; Timestamp del borrado lógico.
   static const String deletedAt = 'deletedAt';
 
+  /// Reto 3 (S5): auditoría de escrituras.
+  static const String createdAt = 'createdAt';
+  static const String updatedAt = 'updatedAt';
+  static const String createdBy = 'createdBy';
+
+  /// Documento nuevo: contenido + auditoría. Las fechas las pone el servidor
+  /// (`serverTimestamp`, igual a `request.time` en la regla) y `createdBy`
+  /// debe ser el uid autenticado; la regla rechaza cualquier otro valor.
+  static Map<String, Object?> toCreateMap(Movement movement, String uid) => {
+    ...toMap(movement),
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    createdBy: uid,
+  };
+
+  /// Edición: solo el contenido y `updatedAt`. `createdAt` y `createdBy` no
+  /// se envían (`update` conserva los del documento) y la regla exige que
+  /// no cambien.
+  static Map<String, Object?> toUpdateMap(Movement movement) => {
+    ...toMap(movement)..remove(deletedAt),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
   /// Escribe los cinco campos con su tipo: `amount` number, `type` string
   /// (`income` | `expense`) y `date` Timestamp (permite ordenar y filtrar
   /// por rango; un string dependería del formato).
@@ -47,6 +70,9 @@ abstract final class MovementFirestoreMapper {
           : MovementType.expense,
       date: _date(data[date]),
       deletedAt: data[deletedAt] == null ? null : _date(data[deletedAt]),
+      createdAt: _optionalDate(data[createdAt]),
+      updatedAt: _optionalDate(data[updatedAt]),
+      createdBy: data[createdBy] is String ? data[createdBy]! as String : null,
     );
   }
 
@@ -59,6 +85,14 @@ abstract final class MovementFirestoreMapper {
   }
 
   static double _double(Object? value) => value is num ? value.toDouble() : 0;
+
+  /// Reto 3 (S5): con escrituras pendientes, `serverTimestamp` aún es
+  /// `null` en la caché local: se lee como «sin fecha todavía».
+  static DateTime? _optionalDate(Object? value) => switch (value) {
+    Timestamp() => value.toDate(),
+    DateTime() => value,
+    _ => null,
+  };
 
   static DateTime _date(Object? value) => switch (value) {
     Timestamp() => value.toDate(),
