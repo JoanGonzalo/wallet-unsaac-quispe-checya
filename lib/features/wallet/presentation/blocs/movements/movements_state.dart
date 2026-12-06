@@ -6,6 +6,26 @@ import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dar
 /// no del dominio: `WalletSummary` no sabe qué está mirando el usuario.
 enum MovementFilter { all, income, expense }
 
+/// Reto 1 (S6): estado de sincronización de la actualización optimista.
+///
+/// * [synced]: lo que se ve coincide con lo último confirmado.
+/// * [pending]: la lista ya muestra el cambio, falta la respuesta.
+/// * [rolledBack]: la escritura falló y se volvió al resumen confirmado.
+enum SyncStatus { synced, pending, rolledBack }
+
+/// Reto 2 (S6): normaliza para buscar sin distinguir mayúsculas ni tildes.
+String normalizeForSearch(String text) {
+  const from = 'áéíóúüñ';
+  const to = 'aeiouun';
+  final lower = text.toLowerCase().trim();
+  final buffer = StringBuffer();
+  for (final char in lower.split('')) {
+    final i = from.indexOf(char);
+    buffer.write(i == -1 ? char : to[i]);
+  }
+  return buffer.toString();
+}
+
 /// Estados que el [MovementsBloc] puede emitir.
 ///
 /// La jerarquía es sellada y exclusiva: en un instante el bloc está en una de
@@ -40,6 +60,8 @@ final class MovementsReady extends MovementsState {
     this.summary, {
     this.isSaving = false,
     this.filter = MovementFilter.all,
+    this.query = '',
+    this.sync = SyncStatus.synced,
   });
 
   final WalletSummary summary;
@@ -49,33 +71,55 @@ final class MovementsReady extends MovementsState {
   /// [summary] completo; el filtro solo decide qué filas se muestran.
   final MovementFilter filter;
 
-  /// Movimientos que la lista debe mostrar según [filter].
-  List<Movement> get visibleMovements => switch (filter) {
-    MovementFilter.all => summary.movements,
-    MovementFilter.income => [
+  /// Reto 2 (S6): texto de búsqueda sobre título o categoría. Igual que el
+  /// filtro, es presentación: se aplica en memoria sobre el resumen que ya
+  /// llegó por el stream y no cambia el saldo.
+  final String query;
+
+  /// Reto 1 (S6): ¿lo que se ve ya fue confirmado por el repositorio?
+  final SyncStatus sync;
+
+  /// `true` si el filtro o la búsqueda ocultan movimientos.
+  bool get isFiltering =>
+      filter != MovementFilter.all || query.trim().isNotEmpty;
+
+  /// Movimientos que la lista debe mostrar según [filter] y [query].
+  List<Movement> get visibleMovements {
+    final needle = normalizeForSearch(query);
+    return [
       for (final movement in summary.movements)
-        if (movement.isIncome) movement,
-    ],
-    MovementFilter.expense => [
-      for (final movement in summary.movements)
-        if (!movement.isIncome) movement,
-    ],
+        if (_matchesType(movement) &&
+            (needle.isEmpty ||
+                normalizeForSearch(movement.title).contains(needle) ||
+                normalizeForSearch(movement.category).contains(needle)))
+          movement,
+    ];
+  }
+
+  bool _matchesType(Movement movement) => switch (filter) {
+    MovementFilter.all => true,
+    MovementFilter.income => movement.isIncome,
+    MovementFilter.expense => !movement.isIncome,
   };
 
   MovementsReady copyWith({
     WalletSummary? summary,
     bool? isSaving,
     MovementFilter? filter,
+    String? query,
+    SyncStatus? sync,
   }) {
     return MovementsReady(
       summary ?? this.summary,
       isSaving: isSaving ?? this.isSaving,
       filter: filter ?? this.filter,
+      query: query ?? this.query,
+      sync: sync ?? this.sync,
     );
   }
 
   @override
-  List<Object?> get props => [summary, isSaving, filter];
+  List<Object?> get props => [summary, isSaving, filter, query, sync];
 }
 
 /// La última operación falló. Guarda un mensaje para el usuario, no la

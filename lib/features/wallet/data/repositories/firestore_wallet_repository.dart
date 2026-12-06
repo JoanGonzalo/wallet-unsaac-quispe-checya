@@ -174,6 +174,22 @@ class FirestoreWalletRepository implements WalletRepository {
     return _toSummary(await _ordered(uid).get());
   });
 
+  /// Reto 3 (S6): la regla `keepsAudit` exige `updatedAt == request.time` y
+  /// que `createdAt`/`createdBy` no cambien; `isValidMovement` acepta
+  /// `deletedAt == null`.
+  @override
+  Future<WalletSummary> restore(String movementId) => _guard(() async {
+    final uid = await _uid();
+    final ref = _transactions(uid).doc(movementId);
+    if ((await ref.get()).exists) {
+      await ref.update({
+        MovementFirestoreMapper.deletedAt: null,
+        MovementFirestoreMapper.updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+    return _toSummary(await _ordered(uid).get());
+  });
+
   @override
   Stream<List<Movement>> watchTrash() => _watchForUser(
     (uid) => _transactions(uid)

@@ -10,6 +10,9 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String movement = '/movement/:id';
 
+  /// Reto 3 (S6): papelera (movimientos con `deletedAt`).
+  static const String trash = '/trash';
+
   /// Reto 3 (S4): tercera rama del shell y su subruta con parámetro.
   static const String settings = '/settings';
   static const String settingsSection = ':section';
@@ -20,6 +23,7 @@ abstract final class AppRoutes {
   static const String homeName = 'home';
   static const String profileName = 'profile';
   static const String movementName = 'movement';
+  static const String trashName = 'trash';
   static const String settingsName = 'settings';
   static const String settingsSectionName = 'settings-section';
 

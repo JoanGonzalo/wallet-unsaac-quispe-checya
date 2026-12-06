@@ -14,6 +14,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movem
 
 import 'support/failing_wallet_repository.dart';
 import 'support/fake_auth_repository.dart';
+import 'support/form_helpers.dart';
 
 final _seed = [
   Movement(
@@ -98,12 +99,15 @@ void main() {
         authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: repository,
+        // Flujo pesimista del taller (S2 reto 2 / S6): la lista espera la
+        // confirmación y muestra «Guardando...».
+        optimisticUpdates: false,
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ingreso'));
-    await tester.pump();
+    await addViaForm(tester, title: 'Ingreso de demostración');
+    await settleSheet(tester);
     expect(find.text('Guardando...'), findsOneWidget);
     expect(find.text('Beca'), findsOneWidget); // la lista no desaparece
 

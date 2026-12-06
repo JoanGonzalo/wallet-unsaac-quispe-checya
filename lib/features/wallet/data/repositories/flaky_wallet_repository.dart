@@ -50,8 +50,14 @@ class FlakyWalletRepository implements WalletRepository {
     return op();
   }
 
+  /// Sesión 6: el bloc lee con `watchSummary`, así que las primeras
+  /// [failures] suscripciones fallan (estado de error + reintento).
   @override
-  Stream<WalletSummary> watchSummary() => inner.watchSummary();
+  Stream<WalletSummary> watchSummary() {
+    _reads++;
+    if (_reads <= failures) return Stream.fromFuture(_fail());
+    return inner.watchSummary();
+  }
 
   @override
   Stream<WalletSummary> watchMonth(DateTime month) => inner.watchMonth(month);
@@ -62,6 +68,10 @@ class FlakyWalletRepository implements WalletRepository {
 
   @override
   Stream<List<Movement>> watchTrash() => inner.watchTrash();
+
+  @override
+  Future<WalletSummary> restore(String movementId) =>
+      _write(() => inner.restore(movementId));
 
   @override
   Future<WalletSummary> loadSummary() {

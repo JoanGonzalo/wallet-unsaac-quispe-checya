@@ -43,7 +43,12 @@ class WalletApp extends StatelessWidget {
     this.repository,
     this.authRepository,
     this.initialLocation = AppRoutes.splash,
+    this.optimisticUpdates = true,
   });
+
+  /// Reto 1 (S6): alta, edición y papelera optimistas con rollback. Las
+  /// pruebas del taller lo apagan para observar el flujo pesimista.
+  final bool optimisticUpdates;
 
   /// Sesión 4: ruta inicial del enrutador (las pruebas pueden cambiarla).
   final String initialLocation;
@@ -114,8 +119,10 @@ class WalletApp extends StatelessWidget {
           // usuario autenticado (los datos son de cada uid).
           BlocProvider(
             lazy: false,
-            create: (context) =>
-                MovementsBloc(repository: context.read<WalletRepository>()),
+            create: (context) => MovementsBloc(
+              repository: context.read<WalletRepository>(),
+              optimistic: optimisticUpdates,
+            ),
           ),
         ],
         child: _RouterView(

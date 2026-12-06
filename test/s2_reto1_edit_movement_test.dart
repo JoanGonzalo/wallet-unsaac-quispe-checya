@@ -10,7 +10,7 @@ import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_reposit
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_event.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_state.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_edit_dialog.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_form_sheet.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 
 import 'support/fake_auth_repository.dart';
@@ -139,7 +139,7 @@ void main() {
 
     await tester.tap(find.byTooltip(MovementTile.editTooltip(_b)));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(MovementEditDialog.amountFieldKey), '35');
+    await tester.enterText(find.byKey(MovementFormSheet.amountKey), '35');
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 

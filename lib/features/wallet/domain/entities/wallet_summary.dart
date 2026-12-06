@@ -25,6 +25,25 @@ class WalletSummary extends Equatable {
 
   bool get isEmpty => movements.isEmpty;
 
+  /// Reto 1 (S6): proyecciones puras para la actualización optimista. No
+  /// tocan el repositorio; el bloc las muestra mientras espera la respuesta
+  /// y, si la escritura falla, vuelve al último resumen confirmado.
+  WalletSummary withAdded(Movement movement) =>
+      WalletSummary(movements: List.unmodifiable([...movements, movement]));
+
+  WalletSummary withReplaced(Movement movement) => WalletSummary(
+    movements: List.unmodifiable([
+      for (final item in movements) item.id == movement.id ? movement : item,
+    ]),
+  );
+
+  WalletSummary without(String movementId) => WalletSummary(
+    movements: List.unmodifiable([
+      for (final item in movements)
+        if (item.id != movementId) item,
+    ]),
+  );
+
   @override
   List<Object?> get props => [movements];
 }
