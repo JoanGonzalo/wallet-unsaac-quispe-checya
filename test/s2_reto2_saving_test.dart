@@ -77,7 +77,11 @@ void main() {
     act: (bloc) => bloc.add(MovementAdded(_new)),
     expect: () => [
       MovementsReady(WalletSummary(movements: _seed), isSaving: true),
-      const MovementsFailure(MovementsBloc.addFailureMessage),
+      // Reto 3: el fallo conserva el último estado listo para la pantalla.
+      MovementsFailure(
+        MovementsBloc.addFailureMessage,
+        previous: MovementsReady(WalletSummary(movements: _seed)),
+      ),
     ],
   );
 

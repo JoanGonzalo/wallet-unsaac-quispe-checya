@@ -49,11 +49,17 @@ final class MovementsReady extends MovementsState {
 
 /// La última operación falló. Guarda un mensaje para el usuario, no la
 /// excepción: el detalle técnico no se muestra en pantalla.
+///
+/// Reto 3 (S2): [previous] conserva el último estado listo cuando falla una
+/// escritura (alta, edición, baja o limpieza). Así la pantalla mantiene la
+/// lista visible y solo muestra un SnackBar; en la carga inicial no hay
+/// estado previo y se muestra la vista de error completa.
 final class MovementsFailure extends MovementsState {
-  const MovementsFailure(this.message);
+  const MovementsFailure(this.message, {this.previous});
 
   final String message;
+  final MovementsReady? previous;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, previous];
 }
