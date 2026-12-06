@@ -11,6 +11,8 @@ import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/seed_color_picker.dart';
 
+import 'support/fake_auth_repository.dart';
+
 /// Reto 4 — Color semilla configurable.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -109,8 +111,9 @@ void main() {
     'cambia el modo',
     (tester) async {
       await tester.pumpWidget(
-        const WalletApp(
-          firebaseStatus: FirebaseStatus.notConfigured(),
+        WalletApp(
+          authRepository: signedInAuth(),
+          firebaseStatus: const FirebaseStatus.notConfigured(),
           initialThemeMode: ThemeMode.dark,
         ),
       );

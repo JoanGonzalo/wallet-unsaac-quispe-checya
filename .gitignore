@@ -56,3 +56,9 @@ serviceAccountKey.json
 # plantilla con marcadores de posición. En un proyecto real, evalúa si tus
 # claves deben quedar fuera del repositorio y restringe la API key en Google
 # Cloud Console.
+
+# Firebase CLI / Emulator Suite
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/

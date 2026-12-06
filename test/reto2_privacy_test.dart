@@ -11,6 +11,8 @@ import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.d
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 
+import 'support/fake_auth_repository.dart';
+
 /// Repositorio que cuenta cuántas veces se consulta, para comprobar que
 /// ocultar/mostrar no recarga los datos.
 class _CountingRepository extends InMemoryWalletRepository {
@@ -134,6 +136,7 @@ void main() {
       final repository = _CountingRepository();
       await tester.pumpWidget(
         WalletApp(
+          authRepository: signedInAuth(),
           firebaseStatus: const FirebaseStatus.notConfigured(),
           repository: repository,
         ),

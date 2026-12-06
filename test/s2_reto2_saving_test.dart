@@ -13,6 +13,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movem
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_state.dart';
 
 import 'support/failing_wallet_repository.dart';
+import 'support/fake_auth_repository.dart';
 
 final _seed = [
   Movement(
@@ -94,6 +95,7 @@ void main() {
     final repository = _SlowAddRepository();
     await tester.pumpWidget(
       WalletApp(
+        authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: repository,
       ),

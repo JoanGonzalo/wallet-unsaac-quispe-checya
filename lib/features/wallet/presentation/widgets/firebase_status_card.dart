@@ -18,6 +18,7 @@ class FirebaseStatusCard extends StatelessWidget {
         : scheme.surfaceContainerHighest;
     final icon = switch (status.state) {
       FirebaseState.ready => Icons.cloud_done_outlined,
+      FirebaseState.emulator => Icons.developer_board_outlined,
       FirebaseState.notConfigured => Icons.cloud_off_outlined,
       FirebaseState.failed => Icons.error_outline_rounded,
     };

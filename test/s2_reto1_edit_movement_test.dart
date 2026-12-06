@@ -13,6 +13,8 @@ import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movem
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_edit_dialog.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 
+import 'support/fake_auth_repository.dart';
+
 /// Repositorio que no aplica la actualización: sirve para demostrar que la
 /// prueba del bloc falla si el repositorio no actualiza.
 class _IgnoringUpdateRepository extends InMemoryWalletRepository {
@@ -127,6 +129,7 @@ void main() {
 
     await tester.pumpWidget(
       WalletApp(
+        authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: _repo(),
       ),

@@ -6,12 +6,17 @@ import 'package:wallet_unsaac/core/theme/seed_colors.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
+import 'package:wallet_unsaac/features/auth/data/repositories/firebase_auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/data/repositories/in_memory_auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
+import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
+import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
+import 'package:wallet_unsaac/features/auth/presentation/pages/auth_gate.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_event.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
 /// Raíz de la aplicación.
 ///
@@ -33,6 +38,7 @@ class WalletApp extends StatelessWidget {
     this.initialThemeMode = ThemeMode.system,
     this.initialSeedColor = SeedColors.granate,
     this.repository,
+    this.authRepository,
   });
 
   final FirebaseStatus firebaseStatus;
@@ -40,6 +46,10 @@ class WalletApp extends StatelessWidget {
   /// Fuente de datos inyectable. Si es `null` se usa la implementación en
   /// memoria del taller. Permite pruebas y demos con repositorios falsos.
   final WalletRepository? repository;
+
+  /// Sesión 3: autenticación inyectable. Si es `null` se elige Firebase
+  /// cuando está listo y el modo local en otro caso.
+  final AuthRepository? authRepository;
 
   /// Almacenamiento del tema (Reto 1). `null` en pruebas: no se persiste.
   final ThemePreferences? themePreferences;
@@ -57,9 +67,23 @@ class WalletApp extends StatelessWidget {
         RepositoryProvider<WalletRepository>(
           create: (_) => repository ?? InMemoryWalletRepository(),
         ),
+        RepositoryProvider<AuthRepository>(
+          create: (_) =>
+              authRepository ??
+              (firebaseStatus.isReady
+                  ? FirebaseAuthRepository()
+                  : InMemoryAuthRepository()),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
+          // Sesión 3: la sesión se observa desde el arranque.
+          BlocProvider<AuthBloc>(
+            lazy: false,
+            create: (context) =>
+                AuthBloc(repository: context.read<AuthRepository>())
+                  ..add(const AuthStarted()),
+          ),
           BlocProvider(
             create: (_) => ThemeCubit(
               preferences: themePreferences,
@@ -88,7 +112,7 @@ class WalletApp extends StatelessWidget {
               theme: AppTheme.light(themeState.seedColor),
               darkTheme: AppTheme.dark(themeState.seedColor),
               themeMode: themeState.mode,
-              home: WalletHomePage(firebaseStatus: firebaseStatus),
+              home: AuthGate(firebaseStatus: firebaseStatus),
             );
           },
         ),

@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:wallet_unsaac/core/config/firebase_emulator.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/firebase_options.dart';
 
@@ -22,6 +24,9 @@ abstract final class FirebaseBootstrap {
   }
 
   static Future<FirebaseStatus> initialize() async {
+    if (FirebaseEmulator.enabled) {
+      return _initializeEmulator();
+    }
     if (!isConfigured) {
       return const FirebaseStatus.notConfigured();
     }
@@ -33,6 +38,20 @@ abstract final class FirebaseBootstrap {
       return const FirebaseStatus.ready();
     } on FirebaseException catch (error) {
       return FirebaseStatus.failed('${error.code}: ${error.message}');
+    } catch (error) {
+      return FirebaseStatus.failed(error.toString());
+    }
+  }
+
+  /// Conecta Auth (y desde la Sesión 5, Firestore) al Emulator Suite local.
+  static Future<FirebaseStatus> _initializeEmulator() async {
+    try {
+      await Firebase.initializeApp(options: FirebaseEmulator.options);
+      await FirebaseAuth.instance.useAuthEmulator(
+        FirebaseEmulator.host,
+        FirebaseEmulator.authPort,
+      );
+      return const FirebaseStatus.emulator();
     } catch (error) {
       return FirebaseStatus.failed(error.toString());
     }
