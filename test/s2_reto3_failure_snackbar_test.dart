@@ -53,6 +53,10 @@ void main() {
   testWidgets('un fallo de alta muestra el SnackBar y mantiene la lista', (
     tester,
   ) async {
+    // S4: la barra de navegación inferior ocupa espacio; vista alta.
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       WalletApp(
         authRepository: signedInAuth(),

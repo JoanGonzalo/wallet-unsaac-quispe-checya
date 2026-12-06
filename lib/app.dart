@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
+import 'package:wallet_unsaac/core/router/app_router.dart';
+import 'package:wallet_unsaac/core/router/app_routes.dart';
 import 'package:wallet_unsaac/core/theme/app_theme.dart';
 import 'package:wallet_unsaac/core/theme/seed_colors.dart';
 import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
@@ -11,7 +13,7 @@ import 'package:wallet_unsaac/features/auth/data/repositories/in_memory_auth_rep
 import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
-import 'package:wallet_unsaac/features/auth/presentation/pages/auth_gate.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_message_listener.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
@@ -39,7 +41,11 @@ class WalletApp extends StatelessWidget {
     this.initialSeedColor = SeedColors.granate,
     this.repository,
     this.authRepository,
+    this.initialLocation = AppRoutes.splash,
   });
+
+  /// Sesión 4: ruta inicial del enrutador (las pruebas pueden cambiarla).
+  final String initialLocation;
 
   final FirebaseStatus firebaseStatus;
 
@@ -103,20 +109,63 @@ class WalletApp extends StatelessWidget {
                   ..add(const MovementsStarted()),
           ),
         ],
-        child: BlocBuilder<ThemeCubit, ThemeState>(
-          builder: (context, themeState) {
-            return MaterialApp(
-              title: 'Wallet UNSAAC',
-              debugShowCheckedModeBanner: false,
-              // Reto 4: la semilla del estado alimenta ambos temas.
-              theme: AppTheme.light(themeState.seedColor),
-              darkTheme: AppTheme.dark(themeState.seedColor),
-              themeMode: themeState.mode,
-              home: AuthGate(firebaseStatus: firebaseStatus),
-            );
-          },
+        child: _RouterView(
+          firebaseStatus: firebaseStatus,
+          initialLocation: initialLocation,
         ),
       ),
+    );
+  }
+}
+
+/// Sesión 4: dueña del enrutador.
+///
+/// El [AppRouter] se crea en `initState` (debajo de los providers, para leer
+/// `AuthBloc`) y no en `build`: así cambiar el tema no crea un enrutador
+/// nuevo ni pierde la pila de navegación ni el estado de las pestañas.
+class _RouterView extends StatefulWidget {
+  const _RouterView({
+    required this.firebaseStatus,
+    required this.initialLocation,
+  });
+
+  final FirebaseStatus firebaseStatus;
+  final String initialLocation;
+
+  @override
+  State<_RouterView> createState() => _RouterViewState();
+}
+
+class _RouterViewState extends State<_RouterView> {
+  late final AppRouter _appRouter = AppRouter(
+    authBloc: context.read<AuthBloc>(),
+    firebaseStatus: widget.firebaseStatus,
+    initialLocation: widget.initialLocation,
+  );
+
+  @override
+  void dispose() {
+    _appRouter.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ThemeCubit, ThemeState>(
+      builder: (context, themeState) {
+        return MaterialApp.router(
+          title: 'Wallet UNSAAC',
+          debugShowCheckedModeBanner: false,
+          // Reto 4: la semilla del estado alimenta ambos temas.
+          theme: AppTheme.light(themeState.seedColor),
+          darkTheme: AppTheme.dark(themeState.seedColor),
+          themeMode: themeState.mode,
+          routerConfig: _appRouter.router,
+          // Los mensajes de sesión se muestran sobre cualquier ruta.
+          builder: (context, child) =>
+              AuthMessageListener(child: child ?? const SizedBox.shrink()),
+        );
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ class AuthScaffold extends StatelessWidget {
     required this.child,
     this.footer,
     this.showBack = false,
+    this.onBack,
   });
 
   final String title;
@@ -19,13 +20,20 @@ class AuthScaffold extends StatelessWidget {
   final Widget? footer;
   final bool showBack;
 
+  /// Sesión 4: acción del botón volver (pop o ir al login).
+  final VoidCallback? onBack;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: showBack ? AppBar() : null,
+      appBar: showBack
+          ? AppBar(
+              leading: onBack == null ? null : BackButton(onPressed: onBack),
+            )
+          : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

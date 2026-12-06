@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:wallet_unsaac/core/router/app_routes.dart';
 import 'package:wallet_unsaac/features/auth/data/repositories/in_memory_auth_repository.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
-import 'package:wallet_unsaac/features/auth/presentation/pages/register_page.dart';
 import 'package:wallet_unsaac/features/auth/presentation/validators/auth_validators.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/password_reset_dialog.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_form_field.dart';
@@ -52,6 +53,14 @@ class _LoginPageState extends State<LoginPage> {
   void initState() {
     super.initState();
     _active = this;
+    // Sesión 4: con GoRouter el login se crea por ruta; el correo de una
+    // sesión expirada se toma del estado del bloc.
+    if (widget.initialEmail == null) {
+      final state = context.read<AuthBloc>().state;
+      if (state is AuthUnauthenticated && state.lastEmail != null) {
+        _email.text = state.lastEmail!;
+      }
+    }
   }
 
   @override
@@ -78,12 +87,9 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  void _openRegister() {
-    // Provisional (S3): en la Sesión 4 se reemplaza por GoRouter.
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const RegisterPage()));
-  }
+  /// Sesión 4: el registro se apila con `pushNamed`; al autenticarse, el
+  /// guardián lo reemplaza por la billetera.
+  void _openRegister() => context.pushNamed(AppRoutes.registerName);
 
   /// Reto 1 (S3): pide el correo (precargado con lo escrito) y envía el
   /// evento. El mensaje de resultado lo muestra el gate.

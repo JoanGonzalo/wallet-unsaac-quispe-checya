@@ -8,7 +8,7 @@ import 'package:wallet_unsaac/features/auth/domain/failures/auth_failure.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
-import 'package:wallet_unsaac/features/auth/presentation/pages/auth_gate.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_message_listener.dart';
 import 'package:wallet_unsaac/features/auth/presentation/pages/login_page.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 
@@ -96,7 +96,7 @@ void main() {
 
         expect(find.byType(LoginPage), findsOneWidget);
         expect(find.text(AuthMessages.sessionExpired), findsOneWidget);
-        expect(find.text(AuthGate.reloginLabel), findsOneWidget);
+        expect(find.text(AuthMessageListener.reloginLabel), findsOneWidget);
         final email = tester.widget<TextField>(
           find.descendant(
             of: find.byKey(LoginPage.emailKey),
@@ -106,7 +106,7 @@ void main() {
         expect(email.controller!.text, 'ana@unsaac.edu.pe');
 
         await tester.pumpAndSettle();
-        await tester.tap(find.text(AuthGate.reloginLabel));
+        await tester.tap(find.text(AuthMessageListener.reloginLabel));
         await tester.pumpAndSettle();
         final password = tester.widget<TextField>(
           find.descendant(
@@ -141,7 +141,7 @@ void main() {
 
       expect(find.byType(LoginPage), findsOneWidget);
       expect(find.text(AuthMessages.sessionExpired), findsNothing);
-      expect(find.text(AuthGate.reloginLabel), findsNothing);
+      expect(find.text(AuthMessageListener.reloginLabel), findsNothing);
     });
   });
 }
