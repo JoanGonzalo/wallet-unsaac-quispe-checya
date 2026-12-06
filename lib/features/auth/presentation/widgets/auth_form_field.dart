@@ -17,6 +17,7 @@ class AuthFormField extends StatefulWidget {
     this.autofillHints,
     this.onSubmitted,
     this.enabled = true,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -29,6 +30,7 @@ class AuthFormField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
+  final FocusNode? focusNode;
 
   @override
   State<AuthFormField> createState() => _AuthFormFieldState();
@@ -41,6 +43,7 @@ class _AuthFormFieldState extends State<AuthFormField> {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: widget.controller,
+      focusNode: widget.focusNode,
       enabled: widget.enabled,
       obscureText: _hidden,
       keyboardType: widget.keyboardType,

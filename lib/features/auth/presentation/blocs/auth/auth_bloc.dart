@@ -147,8 +147,24 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  /// Reto 3 (S3): traduce cada valor del stream de sesión.
+  ///
+  /// Un `null` mientras el estado es [AuthAuthenticated] significa que la
+  /// sesión terminó sin pasar por [_onLogout] (token revocado, cuenta
+  /// deshabilitada, expiración): es una expiración. Un cierre voluntario
+  /// siempre pasa antes por [AuthLoading], así que no se confunde.
   AuthState _stateForUser(AuthUser? user) {
-    return user == null ? const AuthUnauthenticated() : AuthAuthenticated(user);
+    if (user != null) return AuthAuthenticated(user);
+    final current = state;
+    if (current is AuthAuthenticated) {
+      return AuthUnauthenticated(
+        message: AuthMessages.sessionExpired,
+        sessionExpired: true,
+        lastEmail: current.user.email,
+      );
+    }
+    if (current is AuthUnauthenticated) return current;
+    return const AuthUnauthenticated();
   }
 
   void _restoreAfterLogoutFailure(

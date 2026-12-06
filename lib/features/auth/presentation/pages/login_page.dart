@@ -15,10 +15,18 @@ import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.d
 /// Valida, envía [AuthLoginRequested] y escucha [AuthLoading] para deshabilitar
 /// el botón. No llama al repositorio ni conoce Firebase.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.showDemoHint = false});
+  const LoginPage({super.key, this.showDemoHint = false, this.initialEmail});
 
   /// En modo local muestra la cuenta de demostración.
   final bool showDemoHint;
+
+  /// Reto 3 (S3): correo de la sesión que expiró.
+  final String? initialEmail;
+
+  /// Reto 3 (S3): lleva el foco a la contraseña del login montado.
+  static void focusPasswordOf(BuildContext context) {
+    _LoginPageState._active?._passwordFocus.requestFocus();
+  }
 
   static const Key emailKey = Key('login-email');
   static const Key passwordKey = Key('login-password');
@@ -33,13 +41,32 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+
+  /// Login visible en este momento (solo hay uno: lo monta el gate).
+  static _LoginPageState? _active;
+
+  @override
+  void initState() {
+    super.initState();
+    _active = this;
+  }
+
+  @override
+  void didUpdateWidget(LoginPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final email = widget.initialEmail;
+    if (email != null && email != oldWidget.initialEmail) _email.text = email;
+  }
 
   @override
   void dispose() {
+    if (_active == this) _active = null;
     _email.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -107,6 +134,7 @@ class _LoginPageState extends State<LoginPage> {
                 label: 'Contraseña',
                 icon: Icons.lock_outline_rounded,
                 obscure: true,
+                focusNode: _passwordFocus,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.password],
                 validator: AuthValidators.loginPassword,

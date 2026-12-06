@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallet_unsaac/app.dart';
 import 'package:wallet_unsaac/core/config/firebase_bootstrap.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
+import 'package:wallet_unsaac/features/auth/data/repositories/in_memory_auth_repository.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/flaky_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -32,6 +33,11 @@ Future<void> main() async {
       initialThemeMode: themePreferences.loadMode(),
       initialSeedColor: themePreferences.loadSeedColor(),
       repository: _buildRepository(),
+      authRepository: _demoSessionTtlS > 0 && !firebaseStatus.isReady
+          ? InMemoryAuthRepository(
+              sessionTtl: const Duration(seconds: _demoSessionTtlS),
+            )
+          : null,
     ),
   );
 }
@@ -42,6 +48,7 @@ Future<void> main() async {
 /// flutter run --dart-define=DEMO_LATENCY_MS=4000     # ver el estado de carga
 /// flutter run --dart-define=DEMO_FAILURES=1          # falla la carga inicial
 /// flutter run --dart-define=DEMO_WRITE_FAILURES=1    # falla la 1.ª escritura
+/// flutter run --dart-define=DEMO_SESSION_TTL_S=20    # la sesión expira
 /// ```
 ///
 /// Sin `--dart-define` la app se comporta como en el taller.
@@ -51,6 +58,10 @@ const int _demoLatencyMs = int.fromEnvironment(
 );
 const int _demoFailures = int.fromEnvironment('DEMO_FAILURES');
 const int _demoWriteFailures = int.fromEnvironment('DEMO_WRITE_FAILURES');
+
+/// Reto 3 (S3): `--dart-define=DEMO_SESSION_TTL_S=20` hace expirar la sesión
+/// local a los 20 s para ver el aviso de expiración.
+const int _demoSessionTtlS = int.fromEnvironment('DEMO_SESSION_TTL_S');
 
 WalletRepository _buildRepository() {
   const latency = Duration(milliseconds: _demoLatencyMs);

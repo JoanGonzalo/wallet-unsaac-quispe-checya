@@ -14,6 +14,7 @@ class InMemoryAuthRepository implements AuthRepository {
   InMemoryAuthRepository({
     this.latency = const Duration(milliseconds: 600),
     bool signedIn = false,
+    this.sessionTtl,
   }) {
     if (signedIn) _current = demoUser;
   }
@@ -27,6 +28,12 @@ class InMemoryAuthRepository implements AuthRepository {
   );
 
   final Duration latency;
+
+  /// Reto 3 (S3), solo demostración: si se define, la sesión "expira" tras
+  /// este tiempo (emite `null` sin pasar por `signOut`), como cuando Firebase
+  /// revoca un token.
+  final Duration? sessionTtl;
+  Timer? _expiry;
   final _controller = StreamController<AuthUser?>.broadcast();
 
   /// Cuentas registradas: correo normalizado → (usuario, contraseña).
@@ -131,6 +138,14 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   void _emit(AuthUser? user) {
+    _expiry?.cancel();
+    final ttl = sessionTtl;
+    if (user != null && ttl != null) {
+      _expiry = Timer(ttl, () {
+        _current = null;
+        _controller.add(null);
+      });
+    }
     _current = user;
     _controller.add(user);
   }
