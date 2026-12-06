@@ -73,6 +73,14 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     return _execute(emit, clearFailureMessage, _repository.clearMovements);
   }
 
+  /// Último estado listo conocido, sin el indicador de guardado. Es `null`
+  /// antes de la primera carga y durante una carga completa.
+  MovementsReady? get _lastReady => switch (state) {
+    MovementsReady ready => ready.copyWith(isSaving: false),
+    MovementsFailure(:final previous) => previous,
+    _ => null,
+  };
+
   /// Reto 2 (S2): si la lista ya está visible, se emite una copia con
   /// `isSaving: true` antes de llamar al repositorio. La lista no desaparece;
   /// solo aparece un indicador. Al terminar, `_execute` emite un
@@ -100,13 +108,14 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     Future<WalletSummary> Function() operation,
   ) async {
     if (emit.isDone) return;
+    final previous = _lastReady;
     try {
       final summary = await operation();
       if (emit.isDone) return;
       emit(MovementsReady(summary));
     } on Exception {
       if (emit.isDone) return;
-      emit(MovementsFailure(failureMessage));
+      emit(MovementsFailure(failureMessage, previous: previous));
     }
   }
 }

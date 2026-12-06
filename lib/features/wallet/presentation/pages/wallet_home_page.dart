@@ -51,6 +51,24 @@ class WalletHomePage extends StatelessWidget {
     context.read<MovementsBloc>().add(const MovementsCleared());
   }
 
+  static const String retryLabel = 'Reintentar';
+
+  void _showFailure(BuildContext context, MovementsState state) {
+    if (state is! MovementsFailure) return;
+    final bloc = context.read<MovementsBloc>();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(state.message),
+          action: SnackBarAction(
+            label: retryLabel,
+            onPressed: () => bloc.add(const MovementsStarted()),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -92,24 +110,38 @@ class WalletHomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: BlocBuilder<MovementsBloc, MovementsState>(
-        builder: (context, state) => switch (state) {
-          MovementsInitial() || MovementsLoading() => const Center(
-            child: CircularProgressIndicator(
-              key: loadingKey,
-              semanticsLabel: 'Cargando movimientos',
+      // Reto 3 (S2): cada fallo nuevo se anuncia una sola vez con un
+      // SnackBar que permite reintentar.
+      body: BlocListener<MovementsBloc, MovementsState>(
+        listenWhen: (previous, current) =>
+            current is MovementsFailure && previous != current,
+        listener: _showFailure,
+        child: BlocBuilder<MovementsBloc, MovementsState>(
+          builder: (context, state) => switch (state) {
+            MovementsInitial() || MovementsLoading() => const Center(
+              child: CircularProgressIndicator(
+                key: loadingKey,
+                semanticsLabel: 'Cargando movimientos',
+              ),
             ),
-          ),
-          MovementsFailure(:final message) => _ErrorView(
-            message: message,
-            onRetry: () =>
-                context.read<MovementsBloc>().add(const MovementsStarted()),
-          ),
-          MovementsReady(:final summary) => _SummaryView(
-            summary: summary,
-            firebaseStatus: firebaseStatus,
-          ),
-        },
+            // Fallo de escritura: la lista se conserva.
+            MovementsFailure(previous: final MovementsReady previous) =>
+              _SummaryView(
+                summary: previous.summary,
+                firebaseStatus: firebaseStatus,
+              ),
+            // Fallo de la carga inicial: vista de error completa.
+            MovementsFailure(:final message) => _ErrorView(
+              message: message,
+              onRetry: () =>
+                  context.read<MovementsBloc>().add(const MovementsStarted()),
+            ),
+            MovementsReady(:final summary) => _SummaryView(
+              summary: summary,
+              firebaseStatus: firebaseStatus,
+            ),
+          },
+        ),
       ),
     );
   }
