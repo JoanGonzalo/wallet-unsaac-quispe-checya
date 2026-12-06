@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:wallet_unsaac/features/wallet/data/mappers/movement_firestore_mapper.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/flaky_wallet_repository.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/month_range.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -73,7 +74,12 @@ class FirestoreWalletRepository implements WalletRepository {
   /// cada cambio. Si cambia el usuario, se cancela la consulta anterior y se
   /// abre la del nuevo uid; sin usuario no se emite nada.
   @override
-  Stream<WalletSummary> watchSummary() {
+  Stream<WalletSummary> watchSummary() => _watchForUser(_ordered);
+
+  /// Abre [query] para el usuario actual y la reabre si cambia de cuenta.
+  Stream<WalletSummary> _watchForUser(
+    Query<Map<String, Object?>> Function(String uid) query,
+  ) {
     StreamSubscription<fb.User?>? authSub;
     StreamSubscription<WalletSummary>? dataSub;
     late final StreamController<WalletSummary> controller;
@@ -83,7 +89,7 @@ class FirestoreWalletRepository implements WalletRepository {
           dataSub?.cancel();
           dataSub = null;
           if (user == null) return;
-          dataSub = _ordered(user.uid)
+          dataSub = query(user.uid)
               .snapshots()
               .map(_toSummary)
               .listen(
@@ -99,6 +105,27 @@ class FirestoreWalletRepository implements WalletRepository {
       },
     );
     return controller.stream;
+  }
+
+  /// Reto 1 (S5): `where` de rango y `orderBy` sobre el mismo campo `date`.
+  /// Rango y orden en un único campo usan el índice automático de `date`;
+  /// combinarlo con otro filtro (p. ej. `type`) requiere el índice compuesto
+  /// declarado en `firestore.indexes.json`.
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) {
+    final range = MonthRange(month);
+    return _watchForUser(
+      (uid) => _transactions(uid)
+          .where(
+            MovementFirestoreMapper.date,
+            isGreaterThanOrEqualTo: Timestamp.fromDate(range.start),
+          )
+          .where(
+            MovementFirestoreMapper.date,
+            isLessThan: Timestamp.fromDate(range.end),
+          )
+          .orderBy(MovementFirestoreMapper.date, descending: true),
+    );
   }
 
   static Object _wrap(Object error) => error is FirebaseException

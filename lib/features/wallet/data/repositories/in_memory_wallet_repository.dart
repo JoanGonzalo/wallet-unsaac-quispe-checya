@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:wallet_unsaac/features/wallet/domain/entities/month_range.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -30,6 +31,17 @@ class InMemoryWalletRepository implements WalletRepository {
   Stream<WalletSummary> watchSummary() async* {
     yield _snapshot();
     yield* _changes.stream;
+  }
+
+  @override
+  Stream<WalletSummary> watchMonth(DateTime month) {
+    final range = MonthRange(month);
+    return watchSummary().map((summary) {
+      final inMonth =
+          summary.movements.where((m) => range.contains(m.date)).toList()
+            ..sort((a, b) => b.date.compareTo(a.date));
+      return WalletSummary(movements: List<Movement>.unmodifiable(inMonth));
+    });
   }
 
   /// Emite el estado nuevo y lo devuelve (para las operaciones de escritura).
