@@ -145,6 +145,30 @@ def main():
     for uid, mail in others:
         cases.append((f'B lee la colección de {mail}', False,
                       lambda uid=uid: call('GET', tx(uid), token=tok_b)))
+    # Reto 2 (S5): borrado lógico.
+    cases += [
+        ('A crea con deletedAt nulo explícito', True,
+         lambda: call('POST', tx(uid_a) + '?documentId=tx-a6',
+                      fields(deletedAt={'nullValue': None}), tok_a)),
+        ('A envía su movimiento a la papelera (deletedAt)', True,
+         lambda: call('PATCH', tx(uid_a, 'tx-a6')
+                      + '?updateMask.fieldPaths=deletedAt',
+                      {'fields': {'deletedAt': {
+                          'timestampValue': '2026-12-06T15:00:00Z'}}}, tok_a)),
+        ('A crea un movimiento ya borrado', False,
+         lambda: call('POST', tx(uid_a) + '?documentId=tx-a7',
+                      fields(deletedAt={
+                          'timestampValue': '2026-12-06T15:00:00Z'}), tok_a)),
+        ('A marca deletedAt con un string', False,
+         lambda: call('PATCH', tx(uid_a, 'tx-a6')
+                      + '?updateMask.fieldPaths=deletedAt',
+                      {'fields': {'deletedAt': {'stringValue': 'ayer'}}}, tok_a)),
+        ('B envía a la papelera un movimiento de A', False,
+         lambda: call('PATCH', tx(uid_a, 'tx-a6')
+                      + '?updateMask.fieldPaths=deletedAt',
+                      {'fields': {'deletedAt': {
+                          'timestampValue': '2026-12-06T15:00:00Z'}}}, tok_b)),
+    ]
     cases.append(('A elimina su movimiento', True,
                   lambda: call('DELETE', tx(uid_a, 'tx-a1'), token=tok_a)))
 

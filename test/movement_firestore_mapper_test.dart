@@ -14,12 +14,20 @@ void main() {
   );
 
   group('MovementFirestoreMapper (Sesión 5)', () {
-    test('toMap escribe cinco campos y convierte la fecha en Timestamp', () {
+    test('toMap escribe los campos del modelo y la fecha como Timestamp', () {
       final map = MovementFirestoreMapper.toMap(movement);
 
       expect(
         map.keys,
-        unorderedEquals(['title', 'category', 'amount', 'type', 'date']),
+        // Reto 2 (S5): deletedAt se escribe nulo mientras está activo.
+        unorderedEquals([
+          'title',
+          'category',
+          'amount',
+          'type',
+          'date',
+          'deletedAt',
+        ]),
       );
       expect(map.containsKey('id'), isFalse);
       expect(map['date'], isA<Timestamp>());

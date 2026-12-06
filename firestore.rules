@@ -10,21 +10,29 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    // Exactamente los cinco campos del modelo, con su tipo y rango.
+    // Los cinco campos del modelo, con su tipo y rango, más el campo
+    // opcional deletedAt del borrado lógico (Reto 2).
     function isValidMovement(data) {
-      return data.keys().hasOnly(['title', 'category', 'amount', 'type', 'date'])
+      return data.keys().hasOnly(['title', 'category', 'amount', 'type', 'date',
+                                  'deletedAt'])
         && data.keys().hasAll(['title', 'category', 'amount', 'type', 'date'])
         && data.title is string
         && data.title.size() >= 1 && data.title.size() <= 120
         && data.category is string && data.category.size() <= 60
         && data.amount is number && data.amount > 0
         && data.type in ['income', 'expense']
-        && data.date is timestamp;
+        && data.date is timestamp
+        && (!('deletedAt' in data) || data.deletedAt == null
+            || data.deletedAt is timestamp);
     }
 
     match /users/{uid}/transactions/{txId} {
       allow read: if isOwner(uid);
-      allow create, update: if isOwner(uid)
+      // Reto 2: un movimiento nace activo (deletedAt nulo o ausente).
+      allow create: if isOwner(uid)
+        && isValidMovement(request.resource.data)
+        && request.resource.data.get('deletedAt', null) == null;
+      allow update: if isOwner(uid)
         && isValidMovement(request.resource.data);
       allow delete: if isOwner(uid);
     }
