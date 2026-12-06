@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 71 pruebas aprobadas (Sesión 2: taller + 4 retos) |
+| `flutter test` | 72 pruebas aprobadas (Sesión 2: taller + 4 retos) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar

@@ -119,4 +119,21 @@ void main() {
     expect(find.text('Saldo disponible'), findsNothing);
     expect(find.widgetWithText(FilledButton, 'Reintentar'), findsOneWidget);
   });
+
+  testWidgets('el SnackBar se cierra solo a los 4 segundos', (tester) async {
+    await tester.pumpWidget(
+      WalletApp(
+        firebaseStatus: const FirebaseStatus.notConfigured(),
+        repository: _writeFails(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ingreso'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
 }
