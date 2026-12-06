@@ -16,6 +16,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     on<MovementUpdated>(_onUpdated);
     on<MovementRemoved>(_onRemoved);
     on<MovementsCleared>(_onCleared);
+    on<MovementsFilterChanged>(_onFilterChanged);
   }
 
   final WalletRepository _repository;
@@ -73,6 +74,18 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     return _execute(emit, clearFailureMessage, _repository.clearMovements);
   }
 
+  /// Reto 4 (S2): cambiar el filtro no consulta el repositorio. Si todavía no
+  /// hay datos (carga o error), el evento se ignora.
+  void _onFilterChanged(
+    MovementsFilterChanged event,
+    Emitter<MovementsState> emit,
+  ) {
+    final current = state;
+    if (current is MovementsReady) {
+      emit(current.copyWith(filter: event.filter));
+    }
+  }
+
   /// Último estado listo conocido, sin el indicador de guardado. Es `null`
   /// antes de la primera carga y durante una carga completa.
   MovementsReady? get _lastReady => switch (state) {
@@ -112,7 +125,10 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     try {
       final summary = await operation();
       if (emit.isDone) return;
-      emit(MovementsReady(summary));
+      // Reto 4 (S2): el filtro elegido se conserva tras cada operación.
+      emit(
+        MovementsReady(summary, filter: previous?.filter ?? MovementFilter.all),
+      );
     } on Exception {
       if (emit.isDone) return;
       emit(MovementsFailure(failureMessage, previous: previous));

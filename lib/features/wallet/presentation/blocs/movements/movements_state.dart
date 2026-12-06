@@ -1,5 +1,10 @@
 import 'package:equatable/equatable.dart';
+import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
+
+/// Reto 4 (S2): qué movimientos mira el usuario. Es estado de presentación,
+/// no del dominio: `WalletSummary` no sabe qué está mirando el usuario.
+enum MovementFilter { all, income, expense }
 
 /// Estados que el [MovementsBloc] puede emitir.
 ///
@@ -31,20 +36,46 @@ final class MovementsLoading extends MovementsState {
 /// la lista de la pantalla. Forma parte de [props], así dos emisiones con el
 /// mismo valor se descartan.
 final class MovementsReady extends MovementsState {
-  const MovementsReady(this.summary, {this.isSaving = false});
+  const MovementsReady(
+    this.summary, {
+    this.isSaving = false,
+    this.filter = MovementFilter.all,
+  });
 
   final WalletSummary summary;
   final bool isSaving;
 
-  MovementsReady copyWith({WalletSummary? summary, bool? isSaving}) {
+  /// Reto 4 (S2): filtro activo. El saldo siempre se calcula sobre
+  /// [summary] completo; el filtro solo decide qué filas se muestran.
+  final MovementFilter filter;
+
+  /// Movimientos que la lista debe mostrar según [filter].
+  List<Movement> get visibleMovements => switch (filter) {
+    MovementFilter.all => summary.movements,
+    MovementFilter.income => [
+      for (final movement in summary.movements)
+        if (movement.isIncome) movement,
+    ],
+    MovementFilter.expense => [
+      for (final movement in summary.movements)
+        if (!movement.isIncome) movement,
+    ],
+  };
+
+  MovementsReady copyWith({
+    WalletSummary? summary,
+    bool? isSaving,
+    MovementFilter? filter,
+  }) {
     return MovementsReady(
       summary ?? this.summary,
       isSaving: isSaving ?? this.isSaving,
+      filter: filter ?? this.filter,
     );
   }
 
   @override
-  List<Object?> get props => [summary, isSaving];
+  List<Object?> get props => [summary, isSaving, filter];
 }
 
 /// La última operación falló. Guarda un mensaje para el usuario, no la
