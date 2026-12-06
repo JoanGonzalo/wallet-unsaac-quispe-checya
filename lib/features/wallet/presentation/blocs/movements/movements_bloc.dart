@@ -41,6 +41,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   }
 
   Future<void> _onAdded(MovementAdded event, Emitter<MovementsState> emit) {
+    _markSaving(emit);
     return _execute(
       emit,
       addFailureMessage,
@@ -49,6 +50,7 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
   }
 
   Future<void> _onUpdated(MovementUpdated event, Emitter<MovementsState> emit) {
+    _markSaving(emit);
     return _execute(
       emit,
       updateFailureMessage,
@@ -69,6 +71,20 @@ class MovementsBloc extends Bloc<MovementsEvent, MovementsState> {
     Emitter<MovementsState> emit,
   ) {
     return _execute(emit, clearFailureMessage, _repository.clearMovements);
+  }
+
+  /// Reto 2 (S2): si la lista ya está visible, se emite una copia con
+  /// `isSaving: true` antes de llamar al repositorio. La lista no desaparece;
+  /// solo aparece un indicador. Al terminar, `_execute` emite un
+  /// `MovementsReady` nuevo con `isSaving: false`.
+  ///
+  /// Si la escritura falla se emite `MovementsFailure`: un error de guardado
+  /// debe ser explícito y no quedar oculto en una copia del estado listo.
+  void _markSaving(Emitter<MovementsState> emit) {
+    final current = state;
+    if (!emit.isDone && current is MovementsReady) {
+      emit(current.copyWith(isSaving: true));
+    }
   }
 
   /// Patrón común de las cuatro operaciones: ejecutar, emitir el resumen o

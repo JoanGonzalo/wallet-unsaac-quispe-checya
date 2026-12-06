@@ -122,6 +122,8 @@ class _SummaryView extends StatelessWidget {
   final WalletSummary summary;
   final FirebaseStatus firebaseStatus;
 
+  static const Key savingKey = Key('movements-saving');
+
   /// Movimiento de demostración con identificador único. En un producto real
   /// el identificador lo genera el backend o un UUID.
   static Movement _demoMovement(MovementType type) {
@@ -188,7 +190,23 @@ class _SummaryView extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 28),
+          // Reto 2 (S2): indicador de guardado sin reemplazar la lista.
+          BlocSelector<MovementsBloc, MovementsState, bool>(
+            selector: (state) => state is MovementsReady && state.isSaving,
+            builder: (context, isSaving) => SizedBox(
+              height: 28,
+              child: isSaving
+                  ? const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        LinearProgressIndicator(key: savingKey),
+                        SizedBox(height: 4),
+                        Text('Guardando...', style: TextStyle(fontSize: 12)),
+                      ],
+                    )
+                  : null,
+            ),
+          ),
           Text(
             'Últimos movimientos',
             style: theme.textTheme.titleMedium?.copyWith(

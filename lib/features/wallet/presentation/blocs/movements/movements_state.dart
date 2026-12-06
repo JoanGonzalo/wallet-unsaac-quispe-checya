@@ -26,13 +26,25 @@ final class MovementsLoading extends MovementsState {
 
 /// El resumen está disponible. Guarda el resumen completo y no el saldo: los
 /// totales se calculan en el dominio y no se duplica la verdad.
+///
+/// Reto 2 (S2): [isSaving] indica que hay una escritura en curso sin quitar
+/// la lista de la pantalla. Forma parte de [props], así dos emisiones con el
+/// mismo valor se descartan.
 final class MovementsReady extends MovementsState {
-  const MovementsReady(this.summary);
+  const MovementsReady(this.summary, {this.isSaving = false});
 
   final WalletSummary summary;
+  final bool isSaving;
+
+  MovementsReady copyWith({WalletSummary? summary, bool? isSaving}) {
+    return MovementsReady(
+      summary ?? this.summary,
+      isSaving: isSaving ?? this.isSaving,
+    );
+  }
 
   @override
-  List<Object?> get props => [summary];
+  List<Object?> get props => [summary, isSaving];
 }
 
 /// La última operación falló. Guarda un mensaje para el usuario, no la
