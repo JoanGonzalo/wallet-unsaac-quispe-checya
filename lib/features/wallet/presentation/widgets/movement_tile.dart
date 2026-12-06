@@ -14,6 +14,7 @@ class MovementTile extends StatelessWidget {
     this.hideAmount = false,
     this.onDelete,
     this.onEdit,
+    this.onTap,
   });
 
   final Movement movement;
@@ -24,6 +25,9 @@ class MovementTile extends StatelessWidget {
 
   /// Reto 1 (S2): intención de editar este movimiento.
   final VoidCallback? onEdit;
+
+  /// Sesión 4: abre el detalle del movimiento.
+  final VoidCallback? onTap;
 
   static String editTooltip(Movement movement) => 'Editar ${movement.title}';
 
@@ -43,6 +47,7 @@ class MovementTile extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.only(
           left: 16,
           right: 4,

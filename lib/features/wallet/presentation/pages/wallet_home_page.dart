@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:wallet_unsaac/core/router/app_routes.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
@@ -390,6 +392,11 @@ class _SummaryView extends StatelessWidget {
                         movement: movement,
                         hideAmount: privacy.hideBalance,
                         onDelete: () => bloc.add(MovementRemoved(movement.id)),
+                        // Sesión 4: detalle por ruta nombrada con parámetro.
+                        onTap: () => context.pushNamed(
+                          AppRoutes.movementName,
+                          pathParameters: {'id': movement.id},
+                        ),
                         onEdit: () async {
                           final edited = await MovementEditDialog.show(
                             context,

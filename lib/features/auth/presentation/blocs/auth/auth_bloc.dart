@@ -22,6 +22,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   final AuthRepository _repository;
 
+  /// Reto 2 (S4): mientras el cierre voluntario está en curso, el `null` que
+  /// llega por el stream no se convierte en otro estado; el resultado lo
+  /// emite [_onLogout] con su mensaje.
+  bool _signingOut = false;
+
   /// Conecta el stream de sesión con `emit.forEach`: el Emitter solo es
   /// válido dentro del manejador, por eso no se guarda en un campo.
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
@@ -87,14 +92,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (state is AuthLoading) return;
     final previous = state;
     emit(const AuthLoading());
+    _signingOut = true;
     try {
       await _repository.signOut();
       if (emit.isDone) return;
-      emit(const AuthUnauthenticated());
+      // Reto 2 (S4): el cierre voluntario se anuncia con su propio mensaje.
+      emit(const AuthUnauthenticated(message: AuthMessages.signedOut));
     } on AuthException catch (error) {
       _restoreAfterLogoutFailure(emit, previous, error.message);
     } on Exception {
       _restoreAfterLogoutFailure(emit, previous, AuthMessages.unknown);
+    } finally {
+      _signingOut = false;
     }
   }
 
@@ -156,6 +165,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthState _stateForUser(AuthUser? user) {
     if (user != null) return AuthAuthenticated(user);
     final current = state;
+    if (_signingOut) return current;
     if (current is AuthAuthenticated) {
       return AuthUnauthenticated(
         message: AuthMessages.sessionExpired,

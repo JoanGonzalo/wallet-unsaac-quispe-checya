@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:wallet_unsaac/core/router/app_routes.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
@@ -10,7 +12,7 @@ import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.d
 /// Pantalla de registro.
 ///
 /// Valida la confirmación, envía [AuthRegisterRequested] y se cierra cuando el
-/// bloc emite [AuthAuthenticated]; el `AuthGate` muestra entonces la billetera.
+/// bloc emite [AuthAuthenticated]; el guardián de GoRouter abre la billetera.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -55,11 +57,15 @@ class _RegisterPageState extends State<RegisterPage> {
       (bloc) => bloc.state is AuthLoading,
     );
 
-    return BlocListener<AuthBloc, AuthState>(
-      listenWhen: (previous, current) => current is AuthAuthenticated,
-      listener: (context, _) => Navigator.of(context).maybePop(),
+    // Sesión 4: no se cierra a mano al autenticarse; el guardián del
+    // enrutador reemplaza el registro por la billetera.
+    return PopScope(
+      canPop: true,
       child: AuthScaffold(
         showBack: true,
+        onBack: () => context.canPop()
+            ? context.pop()
+            : context.goNamed(AppRoutes.loginName),
         title: 'Crea tu cuenta',
         subtitle: 'Registra tu correo para guardar tus movimientos.',
         child: Form(
