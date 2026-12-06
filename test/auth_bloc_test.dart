@@ -107,7 +107,10 @@ void main() {
           AuthBloc(repository: FakeAuthRepository(initialUser: testUser)),
       seed: () => const AuthAuthenticated(testUser),
       act: (bloc) => bloc.add(const AuthLogoutRequested()),
-      expect: () => const [AuthLoading(), AuthUnauthenticated()],
+      expect: () => const [
+        AuthLoading(),
+        AuthUnauthenticated(message: AuthMessages.signedOut),
+      ],
     );
 
     blocTest<AuthBloc, AuthState>(
