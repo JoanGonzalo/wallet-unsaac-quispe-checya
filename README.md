@@ -13,7 +13,8 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 148 pruebas aprobadas (Sesión 5: taller + 3 retos) |
+| `flutter test` | 186 pruebas aprobadas (Sesión 6: taller + 3 retos) |
+| `python tool/verify_firestore_rules.py` | 32/32 casos de la matriz de reglas (emulador) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -77,6 +78,79 @@ Cada reto se trabajó en su rama (`reto-1` … `reto-4`) y se integró en
 | La prueba espera `Loading` en el alta | El alta no emite `Loading` por diseño | Ajustar la expectativa |
 | El bloc no emite tras un cambio | Falta un campo en `props` | Completar Equatable |
 | `ProviderNotFoundException` | El `BlocProvider` quedó por encima del `RepositoryProvider` | Respetar el orden de providers |
+
+## Sesión 6 — CRUD reactivo (entregable D3)
+
+El bloc deja de pedir el resumen: **se suscribe** a `watchSummary()` y el
+stream pasa a ser la fuente de verdad. Alta, edición y baja llaman al
+repositorio; Firestore (o la memoria) emite el resumen nuevo y la lista se
+repinta sola, también si el cambio vino de otro dispositivo.
+
+| Paso | Dónde | Qué se hizo |
+|---|---|---|
+| 2–3 | `wallet_repository.dart`, repositorios | `updateMovement` ya existía (S2 R1); se agregó `restore(id)` para el reto 3 |
+| 4 | `movements_event.dart` | `MovementUpdated`, más `MovementTrashed`, `MovementRestored`, `MovementsSearchChanged` |
+| 5 | `movements_bloc.dart` | `MovementsStarted` → `Loading` + `emit.forEach(watchSummary)` con `transformer: restartable()` (un solo stream vivo; reintento o cambio de usuario cancelan el anterior) |
+| 6 | `wallet_home_page.dart` | `BlocConsumer` (builder + SnackBar de error) y `BlocSelector` para el saldo |
+| 7–9 | `movement_form_sheet.dart`, `movement_tile.dart` | Hoja modal única para alta/edición; la fila solo expone `onEdit`/`onDelete` |
+| 10 | `wallet_home_page.dart` | `AlertDialog` con el título del movimiento antes de enviarlo a la papelera |
+| 11 | `wallet_home_page.dart` | `ListView.builder` con `ValueKey(movement.id)` en cada fila |
+| 12 | `wallet_home_page.dart` | Carga (indicador) · vacío (mensaje + «Registrar movimiento») · datos · error (mensaje + «Reintentar») |
+| 13–14 | `test/movements_bloc_test.dart`, `test/movement_form_test.dart` | CRUD del bloc reactivo; vacío, validación, alta, edición, confirmación y claves |
+| 15 | `firestore.rules`, `tool/verify_firestore_rules.py` | Aislamiento A/B, monto negativo y tipo desconocido rechazados (32/32) |
+
+**Formulario.** Valida título vacío, monto 0, negativo o no numérico (acepta
+coma decimal); la hoja no se cierra hasta que los datos son válidos. Devuelve
+un `Movement` y la pantalla decide el evento: sin movimiento previo →
+`MovementAdded`; con movimiento → `MovementUpdated` con el mismo `id`.
+
+**Vacío no es un estado aparte.** `MovementsReady` con cero elementos es un
+dato válido; la vista vacía ofrece la acción de crear.
+
+### Retos de la Sesión 6
+
+| Reto | Implementación | Prueba |
+|---|---|---|
+| 1. Actualización optimista | `MovementsBloc(optimistic: true)` (la app lo activa; el taller usa `false`). Alta, edición y papelera emiten primero el resumen proyectado (`WalletSummary.withAdded/withReplaced/without`) con `SyncStatus.pending`; si el repositorio responde → `synced`; si falla → `MovementsFailure(previous: último resumen confirmado, sync: rolledBack)`. El rollback usa `_confirmed` (lo último que llegó por el stream o una escritura), no una foto vieja. `SyncIndicator` muestra «Sincronizando…» / «Cambio revertido: no se pudo guardar». | `test/s6_reto1_optimistic_test.dart` (7) |
+| 2. Búsqueda y filtro | `TextField` + `ChoiceChip` (Todos/Ingresos/Egresos). `MovementsReady.query` y `filter` se aplican en memoria sobre el resumen del stream (título o categoría, sin mayúsculas ni tildes). El saldo no cambia. Sin coincidencias se ve un mensaje propio con «Limpiar filtros» y el buscador sigue visible; el estado vacío real no muestra buscador. | `test/s6_reto2_search_filter_test.dart` (10) |
+| 3. Papelera y restauración | La baja desde la lista es lógica (`softDelete`, `deletedAt`); SnackBar con «Deshacer». `/trash` (`TrashPage`) se reconstruye con `watchTrash()` desde el repositorio; «Restaurar» envía `MovementRestored` (`restore(id)`: `deletedAt = null`, `updatedAt` del servidor, el id y `createdAt/createdBy` se conservan). El borrado definitivo (irreversible) vive solo en la papelera y pide confirmación. | `test/s6_reto3_trash_restore_test.dart` (6) + 3 casos nuevos del verificador de reglas |
+
+**Índice (reto 2).** La búsqueda por subcadena no puede ir a Firestore (no
+hay `contains` sobre strings), por eso se filtra en el cliente sobre los
+movimientos del usuario, que ya llegan por el stream. Si el filtro por tipo
+se llevara a la consulta (`where deletedAt == null` + `where type == X` +
+`orderBy date desc`), Firestore exigiría el índice compuesto
+`(deletedAt ASC, type ASC, date DESC)`, que queda declarado en
+`firestore.indexes.json` junto a los de la Sesión 5.
+
+**Optimista y Firestore.** El listener de Firestore ya aplica *latency
+compensation*: emite la escritura local antes de que el servidor confirme y
+la revierte si las reglas la rechazan. El modo optimista del bloc cubre
+además el modo local y el error explícito de la escritura (SnackBar + estado
+`rolledBack`).
+
+### Pruebas de la Sesión 6
+
+| Archivo | Pruebas |
+|---|---|
+| `test/movements_bloc_test.dart` (grupo S6) | 7: alta, edición, baja, cambio externo por stream, filtro conservado, `restartable` (una sola suscripción y cancelación al cerrar), error del stream |
+| `test/movement_form_test.dart` | 8: validaciones, vacío, alta desde vacío (título vacío, monto 0 y negativo), alta con tipo, edición con id, confirmación, claves |
+| Retos 1–3 | 7 + 10 + 6 |
+
+### Lista de D3
+
+| N.º | Verificación | Evidencia |
+|---|---|---|
+| 1 | CRUD por usuario | Firestore `users/{uid}/transactions`; capturas con dos cuentas |
+| 2 | Reglas verificadas | `tool/verify_firestore_rules.py` 32/32 |
+| 3 | Estados de carga, vacío y error | `wallet_home_page.dart`; pruebas S2 R3 y `movement_form_test.dart` |
+| 4 | Formulario validado | `MovementFormSheet` + pruebas |
+| 5 | Eliminación con confirmación | `confirmTrash` / borrado definitivo en `TrashPage` |
+| 6 | Saldo en dominio | `WalletSummary.balance`; `BlocSelector` del saldo |
+| 7 | Lista con claves | `ListView.builder` + `ValueKey(id)` |
+| 8 | Pruebas de bloc y widget | 186 en verde |
+| 9 | `flutter analyze` y pruebas en verde | Sin observaciones |
+| 10 | README y evidencias | Esta sección + informe PDF |
 
 ## Sesión 5 — Cloud Firestore (base de D3)
 
