@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 135 pruebas aprobadas (Sesión 5: taller) |
+| `flutter test` | 148 pruebas aprobadas (Sesión 5: taller + 3 retos) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -130,7 +130,7 @@ evalúa las reglas reales con sus ID tokens y no guarda claves):
 
 ```bash
 firebase emulators:start --only auth,firestore     # en otra terminal
-python tool/verify_firestore_rules.py               # 15/15 casos coinciden
+python tool/verify_firestore_rules.py               # 29/29 casos coinciden
 ```
 
 Con un proyecto real: `firebase deploy --only firestore:rules,firestore:indexes`
@@ -148,6 +148,20 @@ y repetir los casos en el simulador de reglas de la consola.
   caché no reemplaza a las reglas: se evalúan cuando la operación llega al
   servidor.
 
+### Retos de la Sesión 5
+
+| Reto | Decisión | Pruebas |
+|---|---|---|
+| 1. Rango de fechas | `watchMonth(DateTime month)` con `MonthRange` semiabierto `[día 1, día 1 del mes siguiente)`; Firestore: `where('date', >=)`, `where('date', <)` y `orderBy('date', descending: true)`. Rango y orden sobre el mismo campo usan el índice automático de `date`; al combinarlo con `deletedAt == null` (Reto 2) se usa el compuesto `deletedAt ASC, date DESC`. | `test/s5_reto1_watch_month_test.dart` |
+| 2. Borrado lógico | Campo `deletedAt` (Timestamp o `null`, escrito siempre para que `where('deletedAt', isNull: true)` lo encuentre). `softDelete(id)` solo actualiza `deletedAt`; `watchSummary` filtra activos y `watchTrash()` reconstruye la papelera con el mismo id. La regla permite el campo, exige que un alta nazca activa y valida el tipo. Los documentos anteriores al reto (sin `deletedAt`) requieren completar el campo una vez. | `test/s5_reto2_soft_delete_test.dart` |
+| 3. Auditoría | `createdAt`, `updatedAt` (hora del servidor) y `createdBy` (uid). Alta con `toCreateMap` (`serverTimestamp`), edición con `update` + `toUpdateMap` (no envía `createdAt`/`createdBy`). La regla exige `createdBy == request.auth.uid`, `createdAt == request.time` al crear y que `createdAt`/`createdBy` no cambien al editar. **Por qué el cliente no puede cambiar `createdBy`:** el cliente es código que controla el usuario (se puede modificar o llamar a la API directamente); si la autoría la decidiera el cliente, cualquiera podría atribuir escrituras a otra persona. Solo la regla, con `request.auth.uid` verificado por Firebase, puede garantizarla. | `test/s5_reto3_audit_test.dart` |
+
+Matriz ampliada verificada en el emulador (`tool/verify_firestore_rules.py`):
+consulta por rango (dueño sí, otro no), papelera (dueño sí, otro no, alta ya
+borrada no, `deletedAt` string no) y auditoría (sin auditoría no, `createdBy`
+falso no, `createdAt` del cliente no, cambiar `createdAt`/`createdBy` no,
+editar sin `updatedAt` no, editar conservándola sí).
+
 ### Pruebas de la Sesión 5
 
 | Archivo | Casos |
@@ -159,7 +173,7 @@ y repetir los casos en el simulador de reglas de la consola.
 ### Lista de D3 (Sesión 5)
 
 - [x] Colección por usuario operativa (emulador: usuarios A y B con datos separados).
-- [x] Reglas escritas y probadas (15/15 casos).
+- [x] Reglas escritas y probadas (29/29 casos con taller y retos).
 - [x] Mapper y modelo documentados.
 - [x] Repositorio con `snapshots()`.
 - [x] Stream consumido por la interfaz (`StreamBuilder` y `MovementsBloc`).
