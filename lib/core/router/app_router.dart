@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
@@ -30,6 +31,7 @@ class AppRouter {
        _refresh = GoRouterRefreshStream(authBloc.stream) {
     router = GoRouter(
       initialLocation: initialLocation,
+      debugLogDiagnostics: kDebugMode,
       refreshListenable: _refresh,
       redirect: _redirect,
       errorBuilder: (context, state) => RouteErrorPage(error: state.error),
@@ -145,14 +147,20 @@ class AppRouter {
   }
 
   /// Agrega `?from=` con la ruta privada pedida (solo rutas internas).
+  ///
+  /// En un arranque en frío Android entrega la URI completa del enlace
+  /// (`wallet://unsaac/movement/tx-001`): se conserva solo path y consulta.
   static String _withFrom(String target, Uri? from) {
-    final path = from?.toString();
+    final path = from == null ? null : _internal(from);
     if (path == null || path.isEmpty || path == AppRoutes.home) return target;
     return Uri(
       path: target,
       queryParameters: {AppRoutes.fromParam: path},
     ).toString();
   }
+
+  static String _internal(Uri uri) =>
+      uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
 
   static Uri? _parse(String? from) => from == null ? null : Uri.tryParse(from);
 

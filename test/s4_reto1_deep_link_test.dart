@@ -47,6 +47,28 @@ void main() {
       expect(locationOf(tester), link);
     });
 
+    testWidgets('arranque en frío con la URI completa del esquema wallet://', (
+      tester,
+    ) async {
+      await pumpRouterApp(
+        tester,
+        FakeAuthRepository(),
+        initialLocation: 'wallet://unsaac$link',
+      );
+      final location = Uri.parse(locationOf(tester));
+      expect(location.path, AppRoutes.login);
+      expect(location.queryParameters[AppRoutes.fromParam], link);
+
+      await tester.enterText(
+        find.byKey(LoginPage.emailKey).first,
+        'ana@unsaac.edu.pe',
+      );
+      await tester.enterText(find.byKey(LoginPage.passwordKey).first, 'clave1');
+      await tester.tap(find.byKey(LoginPage.submitKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(MovementDetailPage), findsOneWidget);
+    });
+
     testWidgets('un from externo no provoca una redirección abierta', (
       tester,
     ) async {
