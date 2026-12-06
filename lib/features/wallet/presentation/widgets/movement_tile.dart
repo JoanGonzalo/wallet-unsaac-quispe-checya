@@ -13,6 +13,7 @@ class MovementTile extends StatelessWidget {
     required this.movement,
     this.hideAmount = false,
     this.onDelete,
+    this.onEdit,
   });
 
   final Movement movement;
@@ -20,6 +21,11 @@ class MovementTile extends StatelessWidget {
 
   /// Sesión 2: intención de eliminar este movimiento.
   final VoidCallback? onDelete;
+
+  /// Reto 1 (S2): intención de editar este movimiento.
+  final VoidCallback? onEdit;
+
+  static String editTooltip(Movement movement) => 'Editar ${movement.title}';
 
   static String deleteTooltip(Movement movement) =>
       'Eliminar ${movement.title}';
@@ -37,7 +43,12 @@ class MovementTile extends StatelessWidget {
 
     return Card(
       child: ListTile(
-        contentPadding: const EdgeInsets.only(left: 16, right: 4, top: 6, bottom: 6),
+        contentPadding: const EdgeInsets.only(
+          left: 16,
+          right: 4,
+          top: 6,
+          bottom: 6,
+        ),
         leading: CircleAvatar(
           backgroundColor: accent.withValues(alpha: 0.12),
           child: Icon(
@@ -73,6 +84,13 @@ class MovementTile extends StatelessWidget {
                 style: TextStyle(color: accent, fontWeight: FontWeight.w600),
               ),
             ),
+            if (onEdit != null)
+              IconButton(
+                tooltip: editTooltip(movement),
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                onPressed: onEdit,
+              ),
             if (onDelete != null)
               IconButton(
                 tooltip: deleteTooltip(movement),

@@ -74,9 +74,9 @@ class WalletApp extends StatelessWidget {
           // `MovementsStarted` inicia la carga en el primer frame.
           BlocProvider(
             lazy: false,
-            create: (context) => MovementsBloc(
-              repository: context.read<WalletRepository>(),
-            )..add(const MovementsStarted()),
+            create: (context) =>
+                MovementsBloc(repository: context.read<WalletRepository>())
+                  ..add(const MovementsStarted()),
           ),
         ],
         child: BlocBuilder<ThemeCubit, ThemeState>(

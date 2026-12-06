@@ -10,6 +10,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.d
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/firebase_status_card.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_edit_dialog.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/seed_color_picker.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/theme_mode_button.dart';
@@ -32,9 +33,7 @@ class WalletHomePage extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('¿Vaciar historial?'),
-        content: const Text(
-          'Se eliminarán todos los movimientos registrados.',
-        ),
+        content: const Text('Se eliminarán todos los movimientos registrados.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -206,6 +205,15 @@ class _SummaryView extends StatelessWidget {
                 movement: movement,
                 hideAmount: privacy.hideBalance,
                 onDelete: () => bloc.add(MovementRemoved(movement.id)),
+                onEdit: () async {
+                  final edited = await MovementEditDialog.show(
+                    context,
+                    movement,
+                  );
+                  if (edited != null && edited != movement) {
+                    bloc.add(MovementUpdated(edited));
+                  }
+                },
               ),
               const SizedBox(height: 10),
             ],

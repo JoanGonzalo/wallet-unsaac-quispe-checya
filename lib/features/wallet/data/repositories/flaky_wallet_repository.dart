@@ -62,6 +62,10 @@ class FlakyWalletRepository implements WalletRepository {
       _write(() => inner.addMovement(movement));
 
   @override
+  Future<WalletSummary> updateMovement(Movement movement) =>
+      _write(() => inner.updateMovement(movement));
+
+  @override
   Future<WalletSummary> removeMovement(String movementId) =>
       _write(() => inner.removeMovement(movementId));
 

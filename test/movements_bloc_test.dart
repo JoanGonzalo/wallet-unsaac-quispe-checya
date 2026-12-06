@@ -101,8 +101,7 @@ void main() {
 
     blocTest<MovementsBloc, MovementsState>(
       'emite carga y error cuando falla la lectura',
-      build: () =>
-          MovementsBloc(repository: const FailingWalletRepository()),
+      build: () => MovementsBloc(repository: const FailingWalletRepository()),
       act: (bloc) => bloc.add(const MovementsStarted()),
       expect: () => const [
         MovementsLoading(),
@@ -112,16 +111,14 @@ void main() {
 
     blocTest<MovementsBloc, MovementsState>(
       'emite error cuando falla el alta',
-      build: () =>
-          MovementsBloc(repository: const FailingWalletRepository()),
+      build: () => MovementsBloc(repository: const FailingWalletRepository()),
       act: (bloc) => bloc.add(MovementAdded(_newMovement)),
       expect: () => const [MovementsFailure(MovementsBloc.addFailureMessage)],
     );
 
     blocTest<MovementsBloc, MovementsState>(
       'emite error cuando falla la eliminación',
-      build: () =>
-          MovementsBloc(repository: const FailingWalletRepository()),
+      build: () => MovementsBloc(repository: const FailingWalletRepository()),
       act: (bloc) => bloc.add(const MovementRemoved('tx-001')),
       expect: () => const [
         MovementsFailure(MovementsBloc.removeFailureMessage),
