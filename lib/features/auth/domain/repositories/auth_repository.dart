@@ -26,4 +26,9 @@ abstract interface class AuthRepository {
   /// No debe revelar si el correo está registrado: la implementación trata
   /// «usuario no encontrado» como éxito.
   Future<void> sendPasswordResetEmail(String email);
+
+  /// Reto 2 (S3): cambia el nombre para mostrar del usuario actual y devuelve
+  /// el usuario actualizado. Un nombre vacío (tras `trim`) borra el nombre:
+  /// la interfaz vuelve a mostrar la parte local del correo.
+  Future<AuthUser> updateDisplayName(String name);
 }

@@ -17,6 +17,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthRegisterRequested>(_onRegister);
     on<AuthLogoutRequested>(_onLogout);
     on<AuthPasswordResetRequested>(_onPasswordReset);
+    on<AuthDisplayNameChanged>(_onDisplayNameChanged);
   }
 
   final AuthRepository _repository;
@@ -115,6 +116,34 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } on Exception {
       if (emit.isDone) return;
       emit(const AuthUnauthenticated(message: AuthMessages.unknown));
+    }
+  }
+
+  /// Reto 2 (S3): no pasa por [AuthLoading] para no desmontar la billetera;
+  /// emite un estado autenticado nuevo (por valor) con el usuario devuelto.
+  Future<void> _onDisplayNameChanged(
+    AuthDisplayNameChanged event,
+    Emitter<AuthState> emit,
+  ) async {
+    final current = state;
+    if (current is! AuthAuthenticated) return;
+    try {
+      final updated = await _repository.updateDisplayName(event.name);
+      if (emit.isDone) return;
+      emit(
+        AuthAuthenticated(
+          updated,
+          message: updated.displayName == null
+              ? AuthMessages.displayNameCleared
+              : AuthMessages.displayNameUpdated,
+        ),
+      );
+    } on AuthException catch (error) {
+      if (emit.isDone) return;
+      emit(AuthAuthenticated(current.user, message: error.message));
+    } on Exception {
+      if (emit.isDone) return;
+      emit(AuthAuthenticated(current.user, message: AuthMessages.unknown));
     }
   }
 
