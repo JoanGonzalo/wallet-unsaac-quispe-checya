@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 111 pruebas aprobadas (Sesión 3: taller + 3 retos) |
+| `flutter test` | 125 pruebas aprobadas (Sesión 4: taller + 3 retos) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -33,6 +33,7 @@ flutter run --dart-define=DEMO_FAILURES=1          # falla la carga inicial
 flutter run --dart-define=DEMO_WRITE_FAILURES=1    # falla la primera escritura
 flutter run --dart-define=DEMO_SESSION_TTL_S=20    # la sesión local expira (S3 R3)
 flutter run --dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2  # Firebase Emulator Suite
+adb shell am start -a android.intent.action.VIEW -d "wallet://unsaac/movement/tx-001"  # S4 R1
 ```
 
 ## Sesión 2 — Flujo BLoC de movimientos (entregable D1)
@@ -76,6 +77,98 @@ Cada reto se trabajó en su rama (`reto-1` … `reto-4`) y se integró en
 | La prueba espera `Loading` en el alta | El alta no emite `Loading` por diseño | Ajustar la expectativa |
 | El bloc no emite tras un cambio | Falta un campo en `props` | Completar Equatable |
 | `ProviderNotFoundException` | El `BlocProvider` quedó por encima del `RepositoryProvider` | Respetar el orden de providers |
+
+## Sesión 4 — Navegación protegida con GoRouter (cierre de D2)
+
+Rama `sesion-04`. `go_router ^18.1.3` reemplaza la navegación imperativa y
+el `AuthGate`: el guardián (`redirect`) decide la pantalla según el estado
+del `AuthBloc`.
+
+### Tabla de rutas
+
+| Ruta | Nombre | Acceso | Pantalla |
+|---|---|---|---|
+| `/splash` | `splash` | inicial | `SplashPage` (espera mientras se resuelve la sesión) |
+| `/login` | `login` | pública | `LoginPage` |
+| `/register` | `register` | pública | `RegisterPage` (se apila con `pushNamed`) |
+| `/home` | `home` | privada, rama 1 del shell | `WalletHomePage` |
+| `/profile` | `profile` | privada, rama 2 del shell | `ProfilePage` |
+| `/settings` | `settings` | privada, rama 3 del shell (Reto 3) | `SettingsPage` |
+| `/settings/:section` | `settings-section` | privada (Reto 3) | `SettingsSectionPage` (`tema`, `privacidad`, `acerca`) |
+| `/movement/:id` | `movement` | privada, fuera del shell | `MovementDetailPage` |
+| cualquier otra | — | — | `RouteErrorPage` (`errorBuilder`) |
+
+Los paths solo aparecen en `core/router/app_routes.dart` y en el enrutador;
+las pantallas navegan por nombre.
+
+### Matriz de accesos (implementada en `AppRouter._redirect`)
+
+| Estado | `/login` | `/register` | `/home` | `/profile` | `/movement/tx-001` | Ruta inválida |
+|---|---|---|---|---|---|---|
+| Sin sesión | Permitido | Permitido | → `/login?from=/home`* | → `/login?from=/profile` | → `/login?from=/movement/tx-001` | Error |
+| Con sesión | → `/home` (o `from`) | → `/home` (o `from`) | Permitido | Permitido | Permitido | Error |
+| Sesión expirada | Permitido + aviso | Permitido | → `/login` | → `/login` | → `/login` | Error |
+
+\* `/home` no se guarda en `from` porque es el destino por defecto.
+`AuthInitial` lleva a `/splash` y `AuthLoading` conserva la ruta actual (no
+desmonta un formulario en envío). Nunca se redirige a la misma ruta, así no
+hay bucles. `from` solo acepta rutas internas que empiezan con `/` (no `//`):
+evita redirecciones abiertas.
+
+### `refreshListenable`
+
+GoRouter vuelve a evaluar `redirect` cuando su `refreshListenable` notifica.
+`GoRouterRefreshStream` adapta `authBloc.stream` a un `ChangeNotifier`: cada
+estado nuevo dispara la evaluación y la suscripción se cancela en `dispose`.
+El enrutador se crea una vez en el `State` de la raíz (debajo de los
+providers) y no en `build`, para no perder la pila al cambiar el tema.
+
+### `go`, `push` y `pop`
+
+| Método | Efecto | Uso en la app |
+|---|---|---|
+| `go` / `goNamed` | Reemplaza la ubicación completa (no apila) | Página de error → inicio, ajustes → sección, registro abierto por URL → login |
+| `push` / `pushNamed` | Apila una pantalla sobre la actual | Login → registro, billetera → detalle |
+| `pop` | Vuelve a la pantalla anterior de la pila | Botón volver del registro y del detalle |
+
+### Pruebas de navegación (`test/navigation_test.dart`)
+
+1. Sin sesión, `/home` redirige a `/login`.
+2. Con sesión, `/login` redirige a `/home`.
+3. El cierre desde el perfil vuelve al login.
+4. `/movement/tx-001` abre el detalle (y un id inexistente muestra el estado vacío).
+5. Una ruta inexistente muestra la página de error con salida al inicio.
+
+### Retos de la Sesión 4
+
+| Reto | Decisión | Pruebas |
+|---|---|---|
+| 1. Enlace profundo | Esquema `wallet://unsaac/...` en `AndroidManifest.xml` (`flutter_deeplinking_enabled`). Sin sesión el guardián envía a `/login?from=/movement/tx-001` y, tras autenticarse, abre el detalle pedido. Probado con `adb shell am start -a android.intent.action.VIEW -d "wallet://unsaac/movement/tx-001"`. | `test/s4_reto1_deep_link_test.dart` |
+| 2. Sesión expirada | `authStateChanges` emite `null` en `/profile` → `/login?from=/profile`, SnackBar «Tu sesión expiró» con «Volver a iniciar sesión»; al volver a entrar regresa al perfil. El cierre voluntario muestra «Cerraste sesión correctamente.». El token no se guarda: lo custodia y renueva el SDK. | `test/s4_reto2_expired_navigation_test.dart` |
+| 3. Ajustes con parámetro | Tercera rama `/settings` con subruta `:section` validada por `SettingsSection.tryParse` (lista cerrada); un valor desconocido muestra «Sección no válida» con salida. `StatefulShellRoute.indexedStack` conserva la pila de las tres ramas. | `test/s4_reto3_settings_route_test.dart` |
+
+### Errores frecuentes de la Sesión 4
+
+| Síntoma | Causa | Corrección |
+|---|---|---|
+| La app parpadea entre login y home | Bucle en `redirect` | Cada estado con una salida distinta; devolver `null` si ya está en destino |
+| `GoRouter.of(context)` lanza excepción | Contexto por encima de `MaterialApp.router` | Usar el contexto de una pantalla |
+| Se pierde la pestaña al cambiar el tema | Enrutador creado en `build` | Crearlo en `initState` del `State` raíz |
+| `ProviderNotFoundException` al crear el enrutador | Enrutador fuera de `MultiBlocProvider` | Crearlo debajo de los providers |
+| `push` no vuelve con el botón | Falta `context.pop` | `BackButton(onPressed: context.pop)` |
+
+### Lista de D2
+
+- [x] Registro, acceso y cierre funcionan (Firebase Emulator Suite y modo local).
+- [x] Sesión persistente al reiniciar.
+- [x] Rutas protegidas con `redirect`.
+- [x] `refreshListenable` conectado al `AuthBloc`.
+- [x] Shell con navegación inferior (tres ramas).
+- [x] Detalle con parámetro.
+- [x] Página de error.
+- [x] Cinco pruebas de navegación.
+- [x] Suite completa y `flutter analyze` en verde.
+- [x] README, matriz de accesos y sin credenciales.
 
 ## Sesión 3 — Autenticación con Firebase y AuthBloc (avance de D2)
 
@@ -159,13 +252,16 @@ lib/
 ├── app.dart                  # providers (repositorio, Theme/Privacy/Balance)
 ├── firebase_options.dart
 ├── core/
-│   ├── config/               # FirebaseBootstrap, FirebaseStatus
+│   ├── config/               # FirebaseBootstrap, FirebaseStatus, emulador
+│   ├── router/               # S4: AppRoutes, AppRouter, refresh stream,
+│   │                         # ShellScaffold, RouteErrorPage
 │   ├── theme/                # ThemeState, ThemeCubit, ThemePreferences,
 │   │                         # AppTheme, SeedColors
 │   └── utils/                # MoneyFormat, máscara de importes
 └── features/
     ├── auth/                 # S3: AuthUser, AuthRepository, AuthBloc,
-    │                         # LoginPage, RegisterPage, AuthGate
+    │                         # LoginPage, RegisterPage, ProfilePage (S4)
+    ├── settings/             # S4 Reto 3: SettingsSection y páginas
     └── wallet/
         ├── domain/           # Movement, WalletSummary, WalletRepository
         ├── data/             # InMemoryWalletRepository, FlakyWalletRepository
@@ -189,6 +285,7 @@ Ver la carpeta [`docs/capturas/`](docs/capturas/).
 - Bloc Library. (2026). *Bloc library documentation*. https://bloclibrary.dev/
 - Firebase. (2026). *Firebase Authentication documentation*. https://firebase.google.com/docs/auth
 - Firebase. (2026). *Firebase Local Emulator Suite*. https://firebase.google.com/docs/emulator-suite
+- Flutter Team. (2026). *go_router* (Versión 18.1.3) [Software]. https://pub.dev/packages/go_router
 - Google. (2026). *Flutter documentation*. https://docs.flutter.dev/
 - OWASP Foundation. (2026). *Authentication cheat sheet*. https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 - Shared Preferences. (2026). *shared_preferences* (Versión 2.5.6) [Software]. https://pub.dev/packages/shared_preferences
