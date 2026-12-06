@@ -110,7 +110,11 @@ void main() {
           ),
         ),
       ),
-      expect: () => <MovementsState>[],
+      // Solo el indicador de guardado y su cierre: el resumen no cambia.
+      expect: () => [
+        MovementsReady(WalletSummary(movements: [_a, _b, _c]), isSaving: true),
+        MovementsReady(WalletSummary(movements: [_a, _b, _c])),
+      ],
     );
   });
 
