@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/config/firebase_status.dart';
+import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
+import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
@@ -27,6 +29,31 @@ class WalletHomePage extends StatelessWidget {
 
   static const Key loadingKey = Key('movements-loading');
   static const String clearMenuLabel = 'Vaciar historial';
+  static const String logoutMenuLabel = 'Cerrar sesión';
+
+  /// Sesión 3: el cierre pide confirmación y envía `AuthLogoutRequested`; el
+  /// `AuthGate` vuelve al acceso cuando la sesión queda cerrada.
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Cerrar sesión?'),
+        content: const Text('Tendrás que volver a ingresar con tu correo.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Cerrar sesión'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    context.read<AuthBloc>().add(const AuthLogoutRequested());
+  }
 
   Future<void> _confirmClear(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -117,6 +144,7 @@ class WalletHomePage extends StatelessWidget {
             tooltip: 'Más opciones',
             onSelected: (value) {
               if (value == clearMenuLabel) _confirmClear(context);
+              if (value == logoutMenuLabel) _confirmLogout(context);
             },
             itemBuilder: (_) => const [
               PopupMenuItem(
@@ -124,6 +152,14 @@ class WalletHomePage extends StatelessWidget {
                 child: ListTile(
                   leading: Icon(Icons.delete_sweep_outlined),
                   title: Text(clearMenuLabel),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: logoutMenuLabel,
+                child: ListTile(
+                  leading: Icon(Icons.logout_rounded),
+                  title: Text(logoutMenuLabel),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),

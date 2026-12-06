@@ -8,6 +8,8 @@ import 'package:wallet_unsaac/core/theme/theme_cubit.dart';
 import 'package:wallet_unsaac/core/theme/theme_preferences.dart';
 import 'package:wallet_unsaac/core/theme/theme_state.dart';
 
+import 'support/fake_auth_repository.dart';
+
 /// Reto 1 — Tema persistente entre sesiones.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -106,6 +108,7 @@ void main() {
 
       await tester.pumpWidget(
         WalletApp(
+          authRepository: signedInAuth(),
           firebaseStatus: const FirebaseStatus.notConfigured(),
           themePreferences: preferences,
           initialThemeMode: preferences.loadMode(),

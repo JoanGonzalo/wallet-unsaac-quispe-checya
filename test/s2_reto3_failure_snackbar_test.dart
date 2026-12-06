@@ -14,6 +14,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movem
 import 'package:wallet_unsaac/features/wallet/presentation/pages/wallet_home_page.dart';
 
 import 'support/failing_wallet_repository.dart';
+import 'support/fake_auth_repository.dart';
 
 final _seed = [
   Movement(
@@ -54,6 +55,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       WalletApp(
+        authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: _writeFails(),
       ),
@@ -74,6 +76,7 @@ void main() {
   testWidgets('«Reintentar» envía MovementsStarted y recarga', (tester) async {
     await tester.pumpWidget(
       WalletApp(
+        authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: _writeFails(),
       ),
@@ -108,9 +111,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const WalletApp(
-        firebaseStatus: FirebaseStatus.notConfigured(),
-        repository: FailingWalletRepository(),
+      WalletApp(
+        authRepository: signedInAuth(),
+        firebaseStatus: const FirebaseStatus.notConfigured(),
+        repository: const FailingWalletRepository(),
       ),
     );
     await tester.pumpAndSettle();
@@ -123,6 +127,7 @@ void main() {
   testWidgets('el SnackBar se cierra solo a los 4 segundos', (tester) async {
     await tester.pumpWidget(
       WalletApp(
+        authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: _writeFails(),
       ),

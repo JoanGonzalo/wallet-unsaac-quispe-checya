@@ -11,6 +11,8 @@ import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movem
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_state.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/balance_card.dart';
 
+import 'support/fake_auth_repository.dart';
+
 final _income = Movement(
   id: 'tx-001',
   title: 'Beca',
@@ -111,6 +113,7 @@ void main() {
 
     await tester.pumpWidget(
       WalletApp(
+        authRepository: signedInAuth(),
         firebaseStatus: const FirebaseStatus.notConfigured(),
         repository: InMemoryWalletRepository(
           latency: Duration.zero,
