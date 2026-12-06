@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
@@ -20,6 +22,26 @@ class InMemoryWalletRepository implements WalletRepository {
   /// de demostración ni la que recibe una prueba.
   final List<Movement> _movements;
 
+  /// Sesión 5: difunde cada cambio a todos los oyentes (base del modo local
+  /// y de las pruebas sin Firebase).
+  final _changes = StreamController<WalletSummary>.broadcast();
+
+  @override
+  Stream<WalletSummary> watchSummary() async* {
+    yield _snapshot();
+    yield* _changes.stream;
+  }
+
+  /// Emite el estado nuevo y lo devuelve (para las operaciones de escritura).
+  WalletSummary _publish() {
+    final summary = _snapshot();
+    _changes.add(summary);
+    return summary;
+  }
+
+  /// Libera el controlador (pruebas).
+  Future<void> dispose() => _changes.close();
+
   @override
   Future<WalletSummary> loadSummary() async {
     await _simulateNetwork();
@@ -30,7 +52,7 @@ class InMemoryWalletRepository implements WalletRepository {
   Future<WalletSummary> addMovement(Movement movement) async {
     await _simulateNetwork();
     _movements.add(movement);
-    return _snapshot();
+    return _publish();
   }
 
   @override
@@ -40,21 +62,21 @@ class InMemoryWalletRepository implements WalletRepository {
     if (index != -1) {
       _movements[index] = movement;
     }
-    return _snapshot();
+    return _publish();
   }
 
   @override
   Future<WalletSummary> removeMovement(String movementId) async {
     await _simulateNetwork();
     _movements.removeWhere((movement) => movement.id == movementId);
-    return _snapshot();
+    return _publish();
   }
 
   @override
   Future<WalletSummary> clearMovements() async {
     await _simulateNetwork();
     _movements.clear();
-    return _snapshot();
+    return _publish();
   }
 
   Future<void> _simulateNetwork() async {

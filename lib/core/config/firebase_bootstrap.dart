@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:wallet_unsaac/core/config/firebase_emulator.dart';
@@ -50,6 +51,11 @@ abstract final class FirebaseBootstrap {
       await FirebaseAuth.instance.useAuthEmulator(
         FirebaseEmulator.host,
         FirebaseEmulator.authPort,
+      );
+      // Sesión 5: Firestore también apunta al emulador local.
+      FirebaseFirestore.instance.useFirestoreEmulator(
+        FirebaseEmulator.host,
+        FirebaseEmulator.firestorePort,
       );
       return const FirebaseStatus.emulator();
     } catch (error) {

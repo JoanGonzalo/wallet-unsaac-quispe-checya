@@ -14,11 +14,12 @@ import 'package:wallet_unsaac/features/auth/domain/repositories/auth_repository.
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_bloc.dart';
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_message_listener.dart';
+import 'package:wallet_unsaac/features/wallet/data/repositories/firestore_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
-import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_event.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
+import 'package:wallet_unsaac/features/wallet/presentation/widgets/session_data_listener.dart';
 
 /// Raíz de la aplicación.
 ///
@@ -71,7 +72,14 @@ class WalletApp extends StatelessWidget {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<WalletRepository>(
-          create: (_) => repository ?? InMemoryWalletRepository(),
+          // Sesión 5: Firestore si Firebase está listo (proyecto real o
+          // emulador); memoria en modo local. La presentación solo ve el
+          // contrato.
+          create: (_) =>
+              repository ??
+              (firebaseStatus.isReady
+                  ? FirestoreWalletRepository()
+                  : InMemoryWalletRepository()),
         ),
         RepositoryProvider<AuthRepository>(
           create: (_) =>
@@ -102,11 +110,12 @@ class WalletApp extends StatelessWidget {
           // Sesión 2: el bloc recibe el contrato del repositorio, nunca la
           // implementación. `lazy: false` lo crea de inmediato y
           // `MovementsStarted` inicia la carga en el primer frame.
+          // Sesión 5: la carga la dispara `SessionDataListener` cuando hay un
+          // usuario autenticado (los datos son de cada uid).
           BlocProvider(
             lazy: false,
             create: (context) =>
-                MovementsBloc(repository: context.read<WalletRepository>())
-                  ..add(const MovementsStarted()),
+                MovementsBloc(repository: context.read<WalletRepository>()),
           ),
         ],
         child: _RouterView(
@@ -162,8 +171,9 @@ class _RouterViewState extends State<_RouterView> {
           themeMode: themeState.mode,
           routerConfig: _appRouter.router,
           // Los mensajes de sesión se muestran sobre cualquier ruta.
-          builder: (context, child) =>
-              AuthMessageListener(child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => AuthMessageListener(
+            child: SessionDataListener(child: child ?? const SizedBox.shrink()),
+          ),
         );
       },
     );

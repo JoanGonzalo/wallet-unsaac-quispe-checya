@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// Wallet UNSAAC — reglas de Cloud Firestore (Sesión 5).
+// Ruta: users/{uid}/transactions/{txId}. Solo el dueño lee y escribe sus
+// movimientos, y cada escritura se valida campo por campo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Exactamente los cinco campos del modelo, con su tipo y rango.
+    function isValidMovement(data) {
+      return data.keys().hasOnly(['title', 'category', 'amount', 'type', 'date'])
+        && data.keys().hasAll(['title', 'category', 'amount', 'type', 'date'])
+        && data.title is string
+        && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() <= 60
+        && data.amount is number && data.amount > 0
+        && data.type in ['income', 'expense']
+        && data.date is timestamp;
+    }
+
+    match /users/{uid}/transactions/{txId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && isValidMovement(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Todo lo demás queda cerrado (no hay modo de prueba).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

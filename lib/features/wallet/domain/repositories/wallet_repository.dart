@@ -11,6 +11,11 @@ abstract interface class WalletRepository {
   /// Lectura puntual del resumen.
   Future<WalletSummary> loadSummary();
 
+  /// Sesión 5: emite el resumen actual y luego cada cambio (alta, edición,
+  /// baja o un cambio hecho desde otro dispositivo). La interfaz no sabe si
+  /// detrás hay Firestore o memoria.
+  Stream<WalletSummary> watchSummary();
+
   /// Agrega [movement] y devuelve el resumen resultante.
   Future<WalletSummary> addMovement(Movement movement);
 
