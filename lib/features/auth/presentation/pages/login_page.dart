@@ -6,6 +6,7 @@ import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_event.d
 import 'package:wallet_unsaac/features/auth/presentation/blocs/auth/auth_state.dart';
 import 'package:wallet_unsaac/features/auth/presentation/pages/register_page.dart';
 import 'package:wallet_unsaac/features/auth/presentation/validators/auth_validators.dart';
+import 'package:wallet_unsaac/features/auth/presentation/widgets/password_reset_dialog.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_form_field.dart';
 import 'package:wallet_unsaac/features/auth/presentation/widgets/auth_scaffold.dart';
 
@@ -24,6 +25,7 @@ class LoginPage extends StatefulWidget {
   static const Key submitKey = Key('login-submit');
   static const String submitLabel = 'Ingresar';
   static const String registerLabel = 'Crear una cuenta';
+  static const String forgotLabel = '¿Olvidaste tu contraseña?';
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -54,6 +56,14 @@ class _LoginPageState extends State<LoginPage> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const RegisterPage()));
+  }
+
+  /// Reto 1 (S3): pide el correo (precargado con lo escrito) y envía el
+  /// evento. El mensaje de resultado lo muestra el gate.
+  Future<void> _openPasswordReset() async {
+    final email = await PasswordResetDialog.show(context, _email.text.trim());
+    if (email == null || !mounted) return;
+    context.read<AuthBloc>().add(AuthPasswordResetRequested(email));
   }
 
   @override
@@ -103,7 +113,14 @@ class _LoginPageState extends State<LoginPage> {
                 onSubmitted: (_) => _submit(),
                 enabled: !isLoading,
               ),
-              const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: isLoading ? null : _openPasswordReset,
+                  child: const Text(LoginPage.forgotLabel),
+                ),
+              ),
+              const SizedBox(height: 8),
               FilledButton(
                 key: LoginPage.submitKey,
                 onPressed: isLoading ? null : _submit,

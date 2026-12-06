@@ -44,6 +44,16 @@ final class AuthRegisterRequested extends AuthEvent {
   String toString() => 'AuthRegisterRequested($email, ******)';
 }
 
+/// Reto 1 (S3): el usuario pidió restablecer su contraseña.
+final class AuthPasswordResetRequested extends AuthEvent {
+  const AuthPasswordResetRequested(this.email);
+
+  final String email;
+
+  @override
+  List<Object?> get props => [email];
+}
+
 /// El usuario confirmó el cierre de sesión.
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();

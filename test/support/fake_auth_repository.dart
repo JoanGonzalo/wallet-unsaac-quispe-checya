@@ -19,11 +19,14 @@ class FakeAuthRepository implements AuthRepository {
     this.signInError,
     this.registerError,
     this.signOutError,
+    this.resetError,
   }) : _current = initialUser;
 
   AuthException? signInError;
   AuthException? registerError;
   AuthException? signOutError;
+  AuthException? resetError;
+  final List<String> resetRequests = [];
 
   final _controller = StreamController<AuthUser?>.broadcast();
   AuthUser? _current;
@@ -63,6 +66,12 @@ class FakeAuthRepository implements AuthRepository {
     final user = AuthUser(uid: 'uid-new', email: email);
     emit(user);
     return user;
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    if (resetError != null) throw resetError!;
+    resetRequests.add(email);
   }
 
   @override
