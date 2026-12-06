@@ -16,6 +16,9 @@ class FailingWalletRepository implements WalletRepository {
   Future<WalletSummary> addMovement(Movement movement) async => _fail();
 
   @override
+  Future<WalletSummary> updateMovement(Movement movement) async => _fail();
+
+  @override
   Future<WalletSummary> removeMovement(String movementId) async => _fail();
 
   @override
