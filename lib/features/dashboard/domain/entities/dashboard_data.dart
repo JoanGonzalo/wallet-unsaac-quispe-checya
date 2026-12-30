@@ -54,6 +54,25 @@ class MonthlyTotal extends Equatable {
   List<Object?> get props => [year, month, income, expenses];
 }
 
+/// Punto diario del saldo acumulado para la gráfica de líneas (Reto 1, S8).
+class DailyBalancePoint extends Equatable {
+  const DailyBalancePoint({
+    required this.date,
+    required this.delta,
+    required this.cumulativeBalance,
+  });
+
+  final DateTime date;
+  final double delta;
+  final double cumulativeBalance;
+
+  String get label =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}';
+
+  @override
+  List<Object?> get props => [date, delta, cumulativeBalance];
+}
+
 /// Resultado del panel: indicadores y series agregadas.
 class DashboardData extends Equatable {
   const DashboardData({
@@ -63,6 +82,7 @@ class DashboardData extends Equatable {
     required this.byCategory,
     required this.byMonth,
     required this.movementCount,
+    this.dailyBalance = const [],
   });
 
   final double income;
@@ -71,6 +91,7 @@ class DashboardData extends Equatable {
   final List<CategoryTotal> byCategory;
   final List<MonthlyTotal> byMonth;
   final int movementCount;
+  final List<DailyBalancePoint> dailyBalance;
 
   bool get isEmpty => movementCount == 0;
 
@@ -82,6 +103,7 @@ class DashboardData extends Equatable {
     byCategory,
     byMonth,
     movementCount,
+    dailyBalance,
   ];
 }
 
@@ -133,6 +155,8 @@ abstract final class DashboardCalculator {
     final monthIncome = <String, double>{};
     final monthExpenses = <String, double>{};
     final monthKeys = <String, (int, int)>{};
+    final dayDelta = <int, double>{};
+    final dayDates = <int, DateTime>{};
 
     for (final movement in filtered) {
       if (movement.isIncome) {
@@ -140,6 +164,16 @@ abstract final class DashboardCalculator {
       } else {
         expenses += movement.amount;
       }
+      final dayKey =
+          movement.date.year * 10000 +
+          movement.date.month * 100 +
+          movement.date.day;
+      dayDates.putIfAbsent(
+        dayKey,
+        () => DateTime(movement.date.year, movement.date.month, movement.date.day),
+      );
+      final signed = movement.isIncome ? movement.amount : -movement.amount;
+      dayDelta.update(dayKey, (v) => v + signed, ifAbsent: () => signed);
       categoryMap.update(
         movement.category,
         (value) => value + movement.amount,
@@ -197,6 +231,21 @@ abstract final class DashboardCalculator {
                 : a.month.compareTo(b.month);
           });
 
+    final sortedDayKeys = dayDates.keys.toList()..sort();
+    var running = 0.0;
+    final dailyBalance = <DailyBalancePoint>[];
+    for (final key in sortedDayKeys) {
+      final delta = dayDelta[key] ?? 0;
+      running += delta;
+      dailyBalance.add(
+        DailyBalancePoint(
+          date: dayDates[key]!,
+          delta: delta,
+          cumulativeBalance: running,
+        ),
+      );
+    }
+
     return DashboardData(
       income: income,
       expenses: expenses,
@@ -204,6 +253,7 @@ abstract final class DashboardCalculator {
       byCategory: byCategory,
       byMonth: byMonth,
       movementCount: filtered.length,
+      dailyBalance: dailyBalance,
     );
   }
 }

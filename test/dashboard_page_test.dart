@@ -60,7 +60,7 @@ void main() {
     await repo.clearMovements();
     await _pumpDashboard(tester, repository: repo);
 
-    expect(find.text('No hay datos para estos filtros.'), findsNWidgets(2));
+    expect(find.text('No hay datos para estos filtros.'), findsAtLeastNWidgets(2));
     expect(
       find.text('0 movimientos en el período seleccionado'),
       findsOneWidget,

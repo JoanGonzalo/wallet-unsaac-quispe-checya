@@ -228,6 +228,8 @@ class _DashboardView extends StatelessWidget {
         RepaintBoundary(child: _CategoryChart(data: data)),
         const SizedBox(height: 16),
         RepaintBoundary(child: _MonthlyChart(data: data)),
+        const SizedBox(height: 16),
+        RepaintBoundary(child: _CumulativeBalanceChart(data: data)),
       ],
     );
   }
@@ -568,6 +570,131 @@ class _EmptyChartMessage extends StatelessWidget {
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reto 1 (S8): gráfica de líneas del saldo acumulado por día.
+class _CumulativeBalanceChart extends StatelessWidget {
+  const _CumulativeBalanceChart({required this.data});
+
+  final DashboardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final points = data.dailyBalance;
+
+    return Card(
+      key: const Key('dashboard_line_chart_card'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Evolución del saldo acumulado',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Saldo acumulado por día según los filtros aplicados.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (points.isEmpty)
+              const _EmptyChartMessage(
+                message: 'No hay datos para estos filtros.',
+              )
+            else
+              SizedBox(
+                height: 185,
+                child: LineChart(
+                  key: const Key('dashboard_line_chart'),
+                  LineChartData(
+                    gridData: FlGridData(
+                      show: true,
+                      drawVerticalLine: false,
+                      getDrawingHorizontalLine: (_) => FlLine(
+                        color: scheme.outlineVariant,
+                        strokeWidth: 1,
+                      ),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false),
+                      ),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 44,
+                          getTitlesWidget: (value, meta) => Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Text(
+                              value.toStringAsFixed(0),
+                              style: TextStyle(
+                                fontSize: 9,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          interval: 1,
+                          reservedSize: 26,
+                          getTitlesWidget: (value, meta) {
+                            final i = value.toInt();
+                            if (i < 0 || i >= points.length) {
+                              return const SizedBox.shrink();
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                points[i].label,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: [
+                          for (var i = 0; i < points.length; i++)
+                            FlSpot(i.toDouble(), points[i].cumulativeBalance),
+                        ],
+                        isCurved: points.length > 2,
+                        color: scheme.primary,
+                        barWidth: 3,
+                        dotData: const FlDotData(show: true),
+                        belowBarData: BarAreaData(
+                          show: true,
+                          color: scheme.primary.withValues(alpha: 0.14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
