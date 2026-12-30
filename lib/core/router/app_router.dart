@@ -13,6 +13,7 @@ import 'package:wallet_unsaac/features/auth/presentation/pages/login_page.dart';
 import 'package:wallet_unsaac/features/auth/presentation/pages/profile_page.dart';
 import 'package:wallet_unsaac/features/auth/presentation/pages/register_page.dart';
 import 'package:wallet_unsaac/features/auth/presentation/pages/splash_page.dart';
+import 'package:wallet_unsaac/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:wallet_unsaac/features/settings/presentation/pages/settings_page.dart';
 import 'package:wallet_unsaac/features/settings/presentation/pages/settings_section_page.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/pages/movement_detail_page.dart';
@@ -85,6 +86,16 @@ class AppRouter {
               name: AppRoutes.homeName,
               builder: (_, _) =>
                   WalletHomePage(firebaseStatus: _firebaseStatus),
+            ),
+          ],
+        ),
+        // Sesión 8: rama Panel con indicadores y gráficas.
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.dashboard,
+              name: AppRoutes.dashboardName,
+              builder: (_, _) => const DashboardPage(),
             ),
           ],
         ),
