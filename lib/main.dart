@@ -7,6 +7,7 @@ import 'package:wallet_unsaac/features/auth/data/repositories/in_memory_auth_rep
 import 'package:wallet_unsaac/features/wallet/data/repositories/flaky_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
+import 'package:wallet_unsaac/features/weather/data/weather_cache.dart';
 
 /// Punto de entrada de Wallet UNSAAC.
 ///
@@ -22,14 +23,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final firebaseStatus = await FirebaseBootstrap.initialize();
 
-  final themePreferences = SharedPreferencesThemePreferences(
-    await SharedPreferences.getInstance(),
-  );
+  final prefs = await SharedPreferences.getInstance();
+  final themePreferences = SharedPreferencesThemePreferences(prefs);
+  final weatherCache = SharedPreferencesWeatherCache(prefs);
 
   runApp(
     WalletApp(
       firebaseStatus: firebaseStatus,
       themePreferences: themePreferences,
+      weatherCache: weatherCache,
       initialThemeMode: themePreferences.loadMode(),
       initialSeedColor: themePreferences.loadSeedColor(),
       // Sesión 5: con Firebase listo (proyecto real o emulador) la app usa

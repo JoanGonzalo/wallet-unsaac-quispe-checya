@@ -18,12 +18,20 @@ final class WeatherLoading extends WeatherState {
 }
 
 final class WeatherReady extends WeatherState {
-  const WeatherReady(this.weather);
+  const WeatherReady(
+    this.weather, {
+    this.isStale = false,
+    this.staleMessage,
+  });
 
   final Weather weather;
 
+  /// Reto 2 (S7): `true` cuando se muestra el último dato en caché tras un fallo.
+  final bool isStale;
+  final String? staleMessage;
+
   @override
-  List<Object?> get props => [weather];
+  List<Object?> get props => [weather, isStale, staleMessage];
 }
 
 final class WeatherFailure extends WeatherState {

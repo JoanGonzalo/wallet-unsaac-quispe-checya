@@ -67,10 +67,19 @@ class WeatherCard extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  WeatherReady(:final weather) => _ReadyWeather(
+                  WeatherReady(
+                    :final weather,
+                    :final isStale,
+                    :final staleMessage,
+                  ) => _ReadyWeather(
                     weather: weather,
+                    isStale: isStale,
+                    staleMessage: staleMessage,
                     onRefresh: () => context.read<WeatherBloc>().add(
                       const WeatherRequested(),
+                    ),
+                    onRetry: () => context.read<WeatherBloc>().add(
+                      const WeatherRetryRequested(),
                     ),
                   ),
                   WeatherFailure(:final message) => _FailureWeather(
@@ -113,40 +122,98 @@ class _InitialWeather extends StatelessWidget {
 }
 
 class _ReadyWeather extends StatelessWidget {
-  const _ReadyWeather({required this.weather, required this.onRefresh});
+  const _ReadyWeather({
+    required this.weather,
+    required this.onRefresh,
+    required this.onRetry,
+    this.isStale = false,
+    this.staleMessage,
+  });
 
   final Weather weather;
   final VoidCallback onRefresh;
+  final VoidCallback onRetry;
+  final bool isStale;
+  final String? staleMessage;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${weather.temperatureC.toStringAsFixed(1)} °C',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+        if (isStale) ...[
+          Container(
+            key: const Key('weather_stale_badge'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: scheme.tertiaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.history_rounded,
+                  size: 15,
+                  color: scheme.onTertiaryContainer,
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${weather.condition} · viento '
-                '${weather.windSpeedKmh.toStringAsFixed(1)} km/h',
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  'Desactualizado (caché)',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onTertiaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(height: 8),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${weather.temperatureC.toStringAsFixed(1)} °C',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${weather.condition} · viento '
+                    '${weather.windSpeedKmh.toStringAsFixed(1)} km/h',
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: const Key('weather_refresh'),
+              tooltip: 'Actualizar clima',
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
         ),
-        IconButton(
-          key: const Key('weather_refresh'),
-          tooltip: 'Actualizar clima',
-          onPressed: onRefresh,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
+        if (isStale) ...[
+          const SizedBox(height: 8),
+          Text(
+            staleMessage ?? 'Mostrando el último dato guardado sin conexión.',
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            key: const Key('weather_retry'),
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Reintentar'),
+          ),
+        ],
       ],
     );
   }
