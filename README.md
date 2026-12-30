@@ -1,4 +1,4 @@
-# Wallet UNSAAC — Unidad II (sesiones 1 a 6)
+# Wallet UNSAAC — Unidad II (sesiones 1 a 7)
 
 Aplicativo de finanzas personales del curso **Desarrollo de Software II
 (IF616BIN)** — Escuela Profesional de Ingeniería Informática y de Sistemas,
@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 186 pruebas aprobadas (Sesión 6: taller + 3 retos) |
+| `flutter test` | 213 pruebas aprobadas (Sesión 7: taller + 3 retos) |
 | `python tool/verify_firestore_rules.py` | 32/32 casos de la matriz de reglas (emulador) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
@@ -34,8 +34,55 @@ flutter run --dart-define=DEMO_FAILURES=1          # falla la carga inicial
 flutter run --dart-define=DEMO_WRITE_FAILURES=1    # falla la primera escritura
 flutter run --dart-define=DEMO_SESSION_TTL_S=20    # la sesión local expira (S3 R3)
 flutter run --dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2  # Firebase Emulator Suite
+flutter run --dart-define=OPEN_METEO_BASE_URL=https://host-invalido.example  # S7 servidor apagado
+flutter run --dart-define=OPEN_METEO_API_KEY=...           # clave en compilación (nunca en Git)
+flutter run --dart-define=AUTH_SERVICE_API_KEY=...         # S7 Reto 3 (Authorization: Bearer)
 adb shell am start -a android.intent.action.VIEW -d "wallet://unsaac/movement/tx-001"  # S4 R1
 ```
+
+## Sesión 7 — APIs REST y manejo de errores (base de D4)
+
+Rama `sesion-07` (`s7-reto1` … `s7-reto3`, etiqueta `sesion-07-retos`). Se integra la API pública **Open-Meteo** (`https://api.open-meteo.com/v1/forecast`, licencia CC BY 4.0, datos meteorológicos para Cusco `-13.5318, -71.9675`) desacoplada por completo de Firestore y del CRUD financiero.
+
+### Tabla de errores y mensajes (`WeatherMessages`)
+
+| Motivo (`WeatherFailureReason`) | Origen | Reintento automático | Mensaje al usuario |
+|---|---|---|---|
+| `network` | `SocketException` / `http.ClientException` | Sí (1 reintento, 400 ms) | Sin conexión. Revisa tu red e inténtalo de nuevo. |
+| `timeout` | `TimeoutException` (> 8 s) | Sí (1 reintento, 400 ms) | El servicio tardó demasiado. Inténtalo de nuevo. |
+| `unauthorized` | HTTP `401` o clave ausente | No | El servicio rechazó la credencial de acceso. |
+| `forbidden` | HTTP `403` (Reto 3) | No | Acceso denegado (403). Verifica los permisos o restricciones de tu clave. |
+| `notFound` | HTTP `404` | No | No se encontró el recurso solicitado. |
+| `server` | HTTP `5xx` | Sí (1 reintento, 400 ms) | El servicio externo no está disponible en este momento. |
+| `invalidResponse` | JSON malformado o campos faltantes | No | La respuesta del servicio no tiene el formato esperado. |
+| `unknown` | Otros códigos / excepciones | No | Ocurrió un error inesperado. |
+
+### Política de reintentos y `--dart-define`
+
+- **Reintento acotado**: `OpenMeteoWeatherRepository` realiza a lo sumo 1 reintento automático tras `400 ms` únicamente para fallos transitorios (`network`, `timeout`, `server`). Los errores de cliente (`401`, `403`, `404`, `invalidResponse`) no se reintentan porque repetir la petición no corrige el problema. En la interfaz el usuario cuenta siempre con el botón **«Reintentar»**.
+- **Configuración segura**: URL base y claves se inyectan con `String.fromEnvironment` (`OPEN_METEO_BASE_URL`, `OPEN_METEO_API_KEY`, `EXCHANGE_RATE_BASE_URL`, `AUTH_SERVICE_BASE_URL`, `AUTH_SERVICE_API_KEY`). Ninguna clave vive en el código ni en `README.md`.
+- **Servidor apagado / aislamiento**: al ejecutar con `--dart-define=OPEN_METEO_BASE_URL=https://host-invalido.example`, `WeatherCard` muestra el mensaje traducido y «Reintentar» mientras el saldo y el CRUD en Firestore (`MovementsBloc`) siguen operando normalmente porque son fuentes independientes con contratos y blocs separados.
+
+### Retos de la Sesión 7
+
+| Reto | Decisión | Pruebas |
+|---|---|---|
+| 1. Segunda fuente REST | Tipo de cambio USD → PEN vía **Open ER-API** (`https://open.er-api.com/v6/latest/USD`, acceso abierto sin clave, atribución a ExchangeRate-API). Capas propias en `features/exchange/` (`ExchangeRate`, `ExchangeRateRepository`, `ExchangeRateMapper`, `HttpExchangeRateRepository`, `ExchangeRateBloc`, `ExchangeRateCard`). No interfiere con el clima ni con Firestore. | `test/s7_reto1_exchange_rate_test.dart` |
+| 2. Caché de última respuesta | `WeatherCache` + `SharedPreferencesWeatherCache` persiste solo los campos públicos de `Weather` bajo `weather_last_cache_v1`. Si falla la red y hay dato guardado, `WeatherBloc` emite `WeatherReady(cached, isStale: true)` y `WeatherCard` muestra la insignia **«Desactualizado (caché)»** junto a «Reintentar». Nunca se guarda la API key en caché (preferencias sin cifrar son accesibles en backups o dispositivos rooteados). | `test/s7_reto2_weather_cache_test.dart` |
+| 3. Servicio autenticado | `AuthenticatedWeatherRepository` exige clave por `--dart-define=AUTH_SERVICE_API_KEY=...`, envía `Authorization: Bearer`, separa `401` (`unauthorized`) de `403` (`forbidden`) sin reintentar y redacta la clave en `toString()`. **Restricción y rotación**: limitar la clave por paquete Android/SHA-1 y alcance mínimo en el proveedor, rotarla periódicamente con ventana de solapamiento y revocarla de inmediato ante exposición. | `test/s7_reto3_authenticated_service_test.dart` |
+
+### Lista de verificación de D4 (Sesión 7)
+
+- [x] Servicio externo Open-Meteo integrado con `http ^1.6.0` y `Uri.replace`.
+- [x] JSON validado y transformado a dominio (`OpenMeteoMapper` → `Weather`).
+- [x] Estados de carga, éxito y error distinguibles en `WeatherCard`.
+- [x] Reintento automático acotado (transitorios) y botón manual «Reintentar».
+- [x] URL y claves con `--dart-define` (sin secretos en el repositorio).
+- [x] Servidor apagado probado y documentado sin bloquear la billetera.
+- [x] Firestore y APIs REST desacoplados.
+- [x] Pruebas con `MockClient`, bloc y tarjeta (taller + 3 retos).
+- [x] `flutter analyze` y suite completa en verde.
+- [x] README y evidencias actualizadas.
 
 ## Sesión 2 — Flujo BLoC de movimientos (entregable D1)
 

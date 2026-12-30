@@ -19,7 +19,14 @@ import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
+import 'package:wallet_unsaac/features/exchange/data/repositories/http_exchange_rate_repository.dart';
+import 'package:wallet_unsaac/features/exchange/domain/repositories/exchange_rate_repository.dart';
+import 'package:wallet_unsaac/features/exchange/presentation/blocs/exchange/exchange_rate_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/session_data_listener.dart';
+import 'package:wallet_unsaac/features/weather/data/repositories/open_meteo_weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/data/weather_cache.dart';
+import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/presentation/blocs/weather/weather_bloc.dart';
 
 /// Raíz de la aplicación.
 ///
@@ -42,6 +49,9 @@ class WalletApp extends StatelessWidget {
     this.initialSeedColor = SeedColors.granate,
     this.repository,
     this.authRepository,
+    this.weatherRepository,
+    this.weatherCache,
+    this.exchangeRateRepository,
     this.initialLocation = AppRoutes.splash,
     this.optimisticUpdates = true,
   });
@@ -62,6 +72,15 @@ class WalletApp extends StatelessWidget {
   /// Sesión 3: autenticación inyectable. Si es `null` se elige Firebase
   /// cuando está listo y el modo local en otro caso.
   final AuthRepository? authRepository;
+
+  /// Sesión 7: servicio REST de clima inyectable para pruebas.
+  final WeatherRepository? weatherRepository;
+
+  /// Reto 2 (S7): caché del último clima válido (en memoria o SharedPreferences).
+  final WeatherCache? weatherCache;
+
+  /// Reto 1 (S7): segunda fuente REST (tipo de cambio USD → PEN).
+  final ExchangeRateRepository? exchangeRateRepository;
 
   /// Almacenamiento del tema (Reto 1). `null` en pruebas: no se persiste.
   final ThemePreferences? themePreferences;
@@ -122,6 +141,20 @@ class WalletApp extends StatelessWidget {
             create: (context) => MovementsBloc(
               repository: context.read<WalletRepository>(),
               optimistic: optimisticUpdates,
+            ),
+          ),
+          // Sesión 7: servicio externo de clima desacoplado de Firestore.
+          BlocProvider<WeatherBloc>(
+            create: (_) => WeatherBloc(
+              repository: weatherRepository ?? OpenMeteoWeatherRepository(),
+              cache: weatherCache ?? InMemoryWeatherCache(),
+            ),
+          ),
+          // Reto 1 (S7): segunda fuente REST independiente (USD → PEN).
+          BlocProvider<ExchangeRateBloc>(
+            create: (_) => ExchangeRateBloc(
+              repository:
+                  exchangeRateRepository ?? HttpExchangeRateRepository(),
             ),
           ),
         ],
