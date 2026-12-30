@@ -24,6 +24,7 @@ import 'package:wallet_unsaac/features/exchange/domain/repositories/exchange_rat
 import 'package:wallet_unsaac/features/exchange/presentation/blocs/exchange/exchange_rate_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/session_data_listener.dart';
 import 'package:wallet_unsaac/features/weather/data/repositories/open_meteo_weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/data/weather_cache.dart';
 import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
 import 'package:wallet_unsaac/features/weather/presentation/blocs/weather/weather_bloc.dart';
 
@@ -49,6 +50,7 @@ class WalletApp extends StatelessWidget {
     this.repository,
     this.authRepository,
     this.weatherRepository,
+    this.weatherCache,
     this.exchangeRateRepository,
     this.initialLocation = AppRoutes.splash,
     this.optimisticUpdates = true,
@@ -73,6 +75,9 @@ class WalletApp extends StatelessWidget {
 
   /// Sesión 7: servicio REST de clima inyectable para pruebas.
   final WeatherRepository? weatherRepository;
+
+  /// Reto 2 (S7): caché del último clima válido (en memoria o SharedPreferences).
+  final WeatherCache? weatherCache;
 
   /// Reto 1 (S7): segunda fuente REST (tipo de cambio USD → PEN).
   final ExchangeRateRepository? exchangeRateRepository;
@@ -142,6 +147,7 @@ class WalletApp extends StatelessWidget {
           BlocProvider<WeatherBloc>(
             create: (_) => WeatherBloc(
               repository: weatherRepository ?? OpenMeteoWeatherRepository(),
+              cache: weatherCache ?? InMemoryWeatherCache(),
             ),
           ),
           // Reto 1 (S7): segunda fuente REST independiente (USD → PEN).
