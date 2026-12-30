@@ -19,6 +19,9 @@ import 'package:wallet_unsaac/features/wallet/data/repositories/in_memory_wallet
 import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
+import 'package:wallet_unsaac/features/exchange/data/repositories/http_exchange_rate_repository.dart';
+import 'package:wallet_unsaac/features/exchange/domain/repositories/exchange_rate_repository.dart';
+import 'package:wallet_unsaac/features/exchange/presentation/blocs/exchange/exchange_rate_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/session_data_listener.dart';
 import 'package:wallet_unsaac/features/weather/data/repositories/open_meteo_weather_repository.dart';
 import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
@@ -46,6 +49,7 @@ class WalletApp extends StatelessWidget {
     this.repository,
     this.authRepository,
     this.weatherRepository,
+    this.exchangeRateRepository,
     this.initialLocation = AppRoutes.splash,
     this.optimisticUpdates = true,
   });
@@ -69,6 +73,9 @@ class WalletApp extends StatelessWidget {
 
   /// Sesión 7: servicio REST de clima inyectable para pruebas.
   final WeatherRepository? weatherRepository;
+
+  /// Reto 1 (S7): segunda fuente REST (tipo de cambio USD → PEN).
+  final ExchangeRateRepository? exchangeRateRepository;
 
   /// Almacenamiento del tema (Reto 1). `null` en pruebas: no se persiste.
   final ThemePreferences? themePreferences;
@@ -135,6 +142,13 @@ class WalletApp extends StatelessWidget {
           BlocProvider<WeatherBloc>(
             create: (_) => WeatherBloc(
               repository: weatherRepository ?? OpenMeteoWeatherRepository(),
+            ),
+          ),
+          // Reto 1 (S7): segunda fuente REST independiente (USD → PEN).
+          BlocProvider<ExchangeRateBloc>(
+            create: (_) => ExchangeRateBloc(
+              repository:
+                  exchangeRateRepository ?? HttpExchangeRateRepository(),
             ),
           ),
         ],
