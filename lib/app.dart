@@ -20,6 +20,9 @@ import 'package:wallet_unsaac/features/wallet/domain/repositories/wallet_reposit
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/cubit/privacy_cubit.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/session_data_listener.dart';
+import 'package:wallet_unsaac/features/weather/data/repositories/open_meteo_weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/domain/repositories/weather_repository.dart';
+import 'package:wallet_unsaac/features/weather/presentation/blocs/weather/weather_bloc.dart';
 
 /// Raíz de la aplicación.
 ///
@@ -42,6 +45,7 @@ class WalletApp extends StatelessWidget {
     this.initialSeedColor = SeedColors.granate,
     this.repository,
     this.authRepository,
+    this.weatherRepository,
     this.initialLocation = AppRoutes.splash,
     this.optimisticUpdates = true,
   });
@@ -62,6 +66,9 @@ class WalletApp extends StatelessWidget {
   /// Sesión 3: autenticación inyectable. Si es `null` se elige Firebase
   /// cuando está listo y el modo local en otro caso.
   final AuthRepository? authRepository;
+
+  /// Sesión 7: servicio REST de clima inyectable para pruebas.
+  final WeatherRepository? weatherRepository;
 
   /// Almacenamiento del tema (Reto 1). `null` en pruebas: no se persiste.
   final ThemePreferences? themePreferences;
@@ -122,6 +129,12 @@ class WalletApp extends StatelessWidget {
             create: (context) => MovementsBloc(
               repository: context.read<WalletRepository>(),
               optimistic: optimisticUpdates,
+            ),
+          ),
+          // Sesión 7: servicio externo de clima desacoplado de Firestore.
+          BlocProvider<WeatherBloc>(
+            create: (_) => WeatherBloc(
+              repository: weatherRepository ?? OpenMeteoWeatherRepository(),
             ),
           ),
         ],

@@ -22,6 +22,7 @@ import 'package:wallet_unsaac/features/wallet/presentation/widgets/live_sync_bad
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/movement_tile.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/seed_color_picker.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/widgets/theme_mode_button.dart';
+import 'package:wallet_unsaac/features/weather/presentation/widgets/weather_card.dart';
 
 /// Pantalla principal de Wallet UNSAAC.
 ///
@@ -423,7 +424,9 @@ class _SummaryView extends StatelessWidget {
         ];
 
         final footer = <Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          const WeatherCard(),
+          const SizedBox(height: 16),
           FirebaseStatusCard(status: firebaseStatus),
           const SizedBox(height: 16),
           Center(
