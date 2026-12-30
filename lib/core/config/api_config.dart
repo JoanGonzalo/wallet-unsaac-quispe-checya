@@ -20,6 +20,18 @@ abstract final class ApiConfig {
     defaultValue: 'https://open.er-api.com',
   );
 
+  /// Reto 3 (S7): servicio autenticado configurado exclusivamente por
+  /// `--dart-define` (nunca se escriben secretos en el código ni en Git).
+  static const String authServiceBaseUrl = String.fromEnvironment(
+    'AUTH_SERVICE_BASE_URL',
+    defaultValue: 'https://api.open-meteo.com',
+  );
+
+  static const String authServiceApiKey = String.fromEnvironment(
+    'AUTH_SERVICE_API_KEY',
+    defaultValue: '',
+  );
+
   static const double cuscoLatitude = -13.5318;
   static const double cuscoLongitude = -71.9675;
   static const String cuscoName = 'Cusco';

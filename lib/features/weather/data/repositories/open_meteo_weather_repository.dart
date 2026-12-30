@@ -21,9 +21,10 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
     this.maxRetries = 1,
     this.retryDelay = const Duration(milliseconds: 400),
     String? apiKey,
+    this.requireApiKey = false,
   }) : _client = client ?? http.Client(),
        _endpoint = endpoint ?? _defaultEndpoint(),
-       _apiKey = apiKey ?? ApiConfig.openMeteoApiKey;
+       _apiKey = (apiKey ?? ApiConfig.openMeteoApiKey).trim();
 
   final http.Client _client;
   final Uri _endpoint;
@@ -31,6 +32,7 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
   final int maxRetries;
   final Duration retryDelay;
   final String _apiKey;
+  final bool requireApiKey;
 
   static Uri _defaultEndpoint() {
     final base = Uri.parse(ApiConfig.openMeteoBaseUrl);
@@ -66,6 +68,12 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
   }
 
   Future<Weather> _fetchOnce() async {
+    if (requireApiKey && _apiKey.isEmpty) {
+      throw const WeatherException(
+        WeatherFailureReason.unauthorized,
+        WeatherMessages.unauthorized,
+      );
+    }
     try {
       final response = await _client
           .get(
@@ -115,10 +123,16 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
   }
 
   WeatherException _statusError(int status) {
-    if (status == 401 || status == 403) {
+    if (status == 401) {
       return const WeatherException(
         WeatherFailureReason.unauthorized,
         WeatherMessages.unauthorized,
+      );
+    }
+    if (status == 403) {
+      return const WeatherException(
+        WeatherFailureReason.forbidden,
+        WeatherMessages.forbidden,
       );
     }
     if (status == 404) {
@@ -138,4 +152,9 @@ class OpenMeteoWeatherRepository implements WeatherRepository {
       '${WeatherMessages.unknown} (HTTP $status)',
     );
   }
+
+  @override
+  String toString() =>
+      'OpenMeteoWeatherRepository(endpoint: $_endpoint, '
+      'hasApiKey: ${_apiKey.isNotEmpty})';
 }

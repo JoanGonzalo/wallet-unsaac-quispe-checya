@@ -3,6 +3,7 @@ enum WeatherFailureReason {
   network,
   timeout,
   unauthorized,
+  forbidden,
   notFound,
   server,
   invalidResponse,
@@ -27,6 +28,8 @@ abstract final class WeatherMessages {
       'El servicio tardó demasiado. Inténtalo de nuevo.';
   static const String unauthorized =
       'El servicio rechazó la credencial de acceso.';
+  static const String forbidden =
+      'Acceso denegado (403). Verifica los permisos o restricciones de tu clave.';
   static const String notFound = 'No se encontró el recurso solicitado.';
   static const String server =
       'El servicio externo no está disponible en este momento.';
@@ -38,6 +41,7 @@ abstract final class WeatherMessages {
     WeatherFailureReason.network => network,
     WeatherFailureReason.timeout => timeout,
     WeatherFailureReason.unauthorized => unauthorized,
+    WeatherFailureReason.forbidden => forbidden,
     WeatherFailureReason.notFound => notFound,
     WeatherFailureReason.server => server,
     WeatherFailureReason.invalidResponse => invalidResponse,
