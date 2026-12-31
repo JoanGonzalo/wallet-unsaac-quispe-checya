@@ -7,6 +7,7 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
+  static const String dashboard = '/dashboard';
   static const String profile = '/profile';
   static const String movement = '/movement/:id';
 
@@ -21,6 +22,7 @@ abstract final class AppRoutes {
   static const String loginName = 'login';
   static const String registerName = 'register';
   static const String homeName = 'home';
+  static const String dashboardName = 'dashboard';
   static const String profileName = 'profile';
   static const String movementName = 'movement';
   static const String trashName = 'trash';
