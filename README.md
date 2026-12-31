@@ -1,4 +1,4 @@
-# Wallet UNSAAC — Unidad II (sesiones 1 a 7)
+# Wallet UNSAAC — Unidad II (sesiones 1 a 8)
 
 Aplicativo de finanzas personales del curso **Desarrollo de Software II
 (IF616BIN)** — Escuela Profesional de Ingeniería Informática y de Sistemas,
@@ -13,7 +13,7 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 213 pruebas aprobadas (Sesión 7: taller + 3 retos) |
+| `flutter test` | 233 pruebas aprobadas (Sesión 8: taller + 3 retos) |
 | `python tool/verify_firestore_rules.py` | 32/32 casos de la matriz de reglas (emulador) |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
@@ -39,6 +39,42 @@ flutter run --dart-define=OPEN_METEO_API_KEY=...           # clave en compilaci�
 flutter run --dart-define=AUTH_SERVICE_API_KEY=...         # S7 Reto 3 (Authorization: Bearer)
 adb shell am start -a android.intent.action.VIEW -d "wallet://unsaac/movement/tx-001"  # S4 R1
 ```
+
+## Sesión 8 — Panel, gráficas y avance del proyecto (cierre de D4 y E3)
+
+Rama `sesion-08` (`s8-reto1` … `s8-reto3`, etiqueta `sesion-08-retos`). Se agrega la pestaña **Panel** (`/dashboard`) en el `StatefulShellRoute.indexedStack` reutilizando el mismo `MovementsBloc` sin crear una segunda fuente de datos.
+
+### Cálculo en dominio y filtros (`DashboardCalculator`)
+
+- `DashboardCalculator.build(summary, type:, from:, to:)` vive en `features/dashboard/domain/entities/dashboard_data.dart` sin importar Flutter, `fl_chart` ni Firestore.
+- **Filtrado antes de agregar**: los filtros de tipo (`Todos`, `Ingresos`, `Egresos`) y rango de fechas (`showDateRangePicker` + «Quitar fechas») se aplican antes de sumar, garantizando coherencia exacta entre el contador de movimientos, las tarjetas KPI (`Ingresos`, `Egresos`, `Saldo`) y todas las gráficas.
+- **Decisiones de diseño de las gráficas (`fl_chart 1.3.0`)**:
+  - *Gráfico circular por categoría (`PieChart`)*: categorías ordenadas de mayor a menor; el porcentaje dentro del sector solo se dibuja si alcanza al menos `8 %` para evitar solapamientos; leyenda lateral con color, nombre y monto en soles.
+  - *Gráfico de barras por mes (`BarChart`)*: dos barras por mes (`Ingresos` en `primary`, `Egresos` en `error`), eje Y desde cero con margen superior del `25 %`, meses en orden cronológico abreviado (`nov 26`, `dic 26`) y grilla horizontal suave.
+  - *Rendimiento*: cada gráfica se envuelve en `RepaintBoundary` y recibe datos ya agregados (`DashboardData`), nunca la lista cruda de movimientos.
+
+### Retos de la Sesión 8
+
+| Reto | Decisión | Pruebas |
+|---|---|---|
+| 1. Gráfica de líneas | `DailyBalancePoint` y serie `dailyBalance` calculados en `DashboardCalculator` agrupando por día calendario en orden cronológico; visualizada en `LineChart` con estado vacío coherente. | `test/s8_reto1_balance_line_chart_test.dart` |
+| 2. Comparación mes anterior | `MonthExpenseComparison` y `DashboardCalculator.compareLastMonths` calculan variación porcentual de egresos con manejo explícito de división por cero (`previous.expenses == 0` → `percentChange == null`, sin `NaN`/`Infinity`); tarjeta con flecha y porcentaje. | `test/s8_reto2_month_comparison_test.dart` |
+| 3. Exportar a CSV | `DashboardCsvExporter.exportCategories` genera CSV RFC 4180 (`categoria,movimientos,total_pen`) y lo copia al portapapeles desde el `AppBar`. **Qué no se exporta**: nunca se incluyen `uid`, correo, tokens, contraseñas ni IDs internos de documentos. | `test/s8_reto3_csv_export_test.dart` |
+
+### Sustentación de avance del proyecto integrador (E3 — 50 %)
+
+- **Guion de demo (5 min)**: (1) Problema y usuario (30 s); (2) Flujo principal: login, alta/edición, Panel con filtros y gráficas (2 min); (3) Arquitectura por capas, Firestore, APIs REST y gráficas (1 min); (4) Pruebas automatizadas y evidencias (45 s); (5) Brechas y plan de cierre (45 s).
+- **Brechas identificadas y plan de cierre (S9–S10)**: ampliar pruebas con `mocktail` e `integration_test`, medir cobertura (`flutter test --coverage`), perfilar rendimiento y validar seguridad/ofuscación (Sesión 9) antes del empaquetado final Android (Sesión 10).
+
+### Lista de verificación de D4 / E3 (Sesión 8)
+
+- [x] Servicio externo integrado (S7) + panel con indicadores y gráficas (S8).
+- [x] Filtros por tipo y rango de fechas con recálculo coherente en dominio.
+- [x] Estados de carga, error (con reintento) y vacío cubiertos.
+- [x] Pestaña «Panel» integrada en el shell conservando el estado de las 4 ramas.
+- [x] Pruebas unitarias de cálculo y pruebas de widget del panel y retos.
+- [x] `flutter analyze` y suite completa en verde.
+- [x] Guion de demo E3, brechas y plan de cierre documentados.
 
 ## Sesión 7 — APIs REST y manejo de errores (base de D4)
 
