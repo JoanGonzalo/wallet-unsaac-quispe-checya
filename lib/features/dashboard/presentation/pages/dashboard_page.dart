@@ -224,6 +224,10 @@ class _DashboardView extends StatelessWidget {
             ),
           ],
         ),
+        if (data.expenseComparison != null) ...[
+          const SizedBox(height: 12),
+          _ExpenseComparisonBanner(comparison: data.expenseComparison!),
+        ],
         const SizedBox(height: 16),
         RepaintBoundary(child: _CategoryChart(data: data)),
         const SizedBox(height: 16),
@@ -551,6 +555,72 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 6),
         Text(label, style: const TextStyle(fontSize: 12)),
       ],
+    );
+  }
+}
+
+/// Reto 2 (S8): variación porcentual de egresos respecto al mes anterior.
+class _ExpenseComparisonBanner extends StatelessWidget {
+  const _ExpenseComparisonBanner({required this.comparison});
+
+  final MonthExpenseComparison comparison;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final IconData icon;
+    final Color color;
+    if (comparison.isIncrease) {
+      icon = Icons.trending_up_rounded;
+      color = scheme.error;
+    } else if (comparison.isDecrease) {
+      icon = Icons.trending_down_rounded;
+      color = scheme.primary;
+    } else {
+      icon = Icons.trending_flat_rounded;
+      color = scheme.onSurfaceVariant;
+    }
+
+    final pct = comparison.percentChange;
+    final label = pct == null
+        ? 'Sin base previa (${comparison.previous.label}: S/ 0.00)'
+        : '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(1)}% '
+              'vs ${comparison.previous.label}';
+
+    return Card(
+      key: const Key('dashboard_month_comparison'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Egresos de ${comparison.current.label} frente a '
+                    '${comparison.previous.label}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

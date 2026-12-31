@@ -73,6 +73,30 @@ class DailyBalancePoint extends Equatable {
   List<Object?> get props => [date, delta, cumulativeBalance];
 }
 
+/// Variación de egresos entre los dos últimos meses (Reto 2, S8).
+class MonthExpenseComparison extends Equatable {
+  const MonthExpenseComparison({
+    required this.current,
+    required this.previous,
+    required this.delta,
+    required this.percentChange,
+  });
+
+  final MonthlyTotal current;
+  final MonthlyTotal previous;
+  final double delta;
+
+  /// `null` cuando `previous.expenses == 0` para evitar división por cero.
+  final double? percentChange;
+
+  bool get hasBaseline => percentChange != null;
+  bool get isIncrease => delta > 0;
+  bool get isDecrease => delta < 0;
+
+  @override
+  List<Object?> get props => [current, previous, delta, percentChange];
+}
+
 /// Resultado del panel: indicadores y series agregadas.
 class DashboardData extends Equatable {
   const DashboardData({
@@ -83,6 +107,7 @@ class DashboardData extends Equatable {
     required this.byMonth,
     required this.movementCount,
     this.dailyBalance = const [],
+    this.expenseComparison,
   });
 
   final double income;
@@ -92,6 +117,7 @@ class DashboardData extends Equatable {
   final List<MonthlyTotal> byMonth;
   final int movementCount;
   final List<DailyBalancePoint> dailyBalance;
+  final MonthExpenseComparison? expenseComparison;
 
   bool get isEmpty => movementCount == 0;
 
@@ -104,6 +130,7 @@ class DashboardData extends Equatable {
     byMonth,
     movementCount,
     dailyBalance,
+    expenseComparison,
   ];
 }
 
@@ -254,6 +281,25 @@ abstract final class DashboardCalculator {
       byMonth: byMonth,
       movementCount: filtered.length,
       dailyBalance: dailyBalance,
+      expenseComparison: compareLastMonths(byMonth),
+    );
+  }
+
+  /// Reto 2 (S8): calcula la variación porcentual de egresos frente al mes
+  /// anterior manejando explícitamente el caso de división por cero.
+  static MonthExpenseComparison? compareLastMonths(List<MonthlyTotal> byMonth) {
+    if (byMonth.length < 2) return null;
+    final previous = byMonth[byMonth.length - 2];
+    final current = byMonth.last;
+    final delta = current.expenses - previous.expenses;
+    final double? percentChange = previous.expenses <= 0
+        ? null
+        : (delta / previous.expenses) * 100.0;
+    return MonthExpenseComparison(
+      current: current,
+      previous: previous,
+      delta: delta,
+      percentChange: percentChange,
     );
   }
 }
