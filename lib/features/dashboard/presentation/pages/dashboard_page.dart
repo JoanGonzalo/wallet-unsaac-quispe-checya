@@ -1,8 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet_unsaac/core/utils/money.dart';
 import 'package:wallet_unsaac/features/dashboard/domain/entities/dashboard_data.dart';
+import 'package:wallet_unsaac/features/dashboard/domain/services/dashboard_csv_exporter.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/movement.dart';
 import 'package:wallet_unsaac/features/wallet/domain/entities/wallet_summary.dart';
 import 'package:wallet_unsaac/features/wallet/presentation/blocs/movements/movements_bloc.dart';
@@ -42,6 +44,48 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
+  Future<void> _exportCsv(BuildContext context) async {
+    final state = context.read<MovementsBloc>().state;
+    final WalletSummary? summary = switch (state) {
+      MovementsReady(:final summary) => summary,
+      MovementsFailure(:final previous?) => previous.summary,
+      _ => null,
+    };
+    final messenger = ScaffoldMessenger.of(context);
+    if (summary == null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('No hay datos para exportar.')),
+        );
+      return;
+    }
+    final data = DashboardCalculator.build(
+      summary,
+      type: _filter.type,
+      from: _filter.from,
+      to: _filter.to,
+    );
+    if (data.isEmpty) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('No hay datos para exportar.')),
+        );
+      return;
+    }
+    final csv = DashboardCsvExporter.exportCategories(data);
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (!mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Resumen CSV copiado al portapapeles.'),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -53,6 +97,14 @@ class _DashboardPageState extends State<DashboardPage> {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: [
+          IconButton(
+            key: const Key('dashboard_export_csv'),
+            tooltip: 'Exportar resumen CSV',
+            onPressed: () => _exportCsv(context),
+            icon: const Icon(Icons.download_outlined),
+          ),
+        ],
       ),
       body: BlocBuilder<MovementsBloc, MovementsState>(
         builder: (context, state) {
