@@ -1,4 +1,4 @@
-# Wallet UNSAAC — Unidad II (sesiones 1 a 8)
+# Wallet UNSAAC — Unidad II (sesiones 1 a 9)
 
 Aplicativo de finanzas personales del curso **Desarrollo de Software II
 (IF616BIN)** — Escuela Profesional de Ingeniería Informática y de Sistemas,
@@ -13,8 +13,9 @@ UNSAAC. Proyecto guía de la Unidad II, construido sesión a sesión.
 |---|---|
 | `flutter --version` | Flutter 3.47.8 · Dart 3.13.7 (canal estable) |
 | `flutter analyze` | No issues found! |
-| `flutter test` | 233 pruebas aprobadas (Sesión 8: taller + 3 retos) |
-| `python tool/verify_firestore_rules.py` | 32/32 casos de la matriz de reglas (emulador) |
+| `flutter test` | 250 pruebas aprobadas (Sesión 9: taller + 3 retos) · 86.43 % cobertura |
+| `python tool/verify_firestore_rules.py` | 30/30 casos de la matriz de reglas (Firebase Emulator Suite) |
+| `python tool/scan_secrets.py` | 0 secretos en 199 archivos y 84 commits |
 | Plataforma | Android (`applicationId` `pe.edu.unsaac.wallet_unsaac`) |
 
 ## Ejecutar y probar
@@ -39,6 +40,45 @@ flutter run --dart-define=OPEN_METEO_API_KEY=...           # clave en compilaci�
 flutter run --dart-define=AUTH_SERVICE_API_KEY=...         # S7 Reto 3 (Authorization: Bearer)
 adb shell am start -a android.intent.action.VIEW -d "wallet://unsaac/movement/tx-001"  # S4 R1
 ```
+
+## Sesión 9 — Pruebas, rendimiento y seguridad (entregable D5)
+
+Rama `sesion-09` (`s9-reto1` … `s9-reto3`, etiqueta `sesion-09-retos`). Se amplía la pirámide de pruebas con `mocktail ^1.0.5` e `integration_test`, se mide cobertura real, se perfila el rendimiento con benchmarks reproducibles y se audita la seguridad con reglas, escaneo de secretos y ofuscación.
+
+### Pirámide de pruebas y cobertura
+
+| Nivel | Cantidad | Ejemplos |
+|---|---:|---|
+| Unitarias (dominio, mappers, repositorios `MockClient`, benchmarks, seguridad) | ~130 | `dashboard_calculator_test.dart`, `weather_repository_test.dart`, `dashboard_edge_test.dart`, `weather_failure_messages_test.dart`, `s9_reto1..3` |
+| BLoC / Cubit (`bloc_test` + `mocktail` con `verify`) | ~60 | `mocktail_auth_bloc_test.dart`, `mocktail_weather_bloc_test.dart`, `movements_bloc_test.dart`, `auth_bloc_test.dart` |
+| Widget (pantallas, formularios, gráficas, navegación `GoRouter`) | ~60 | `dashboard_page_test.dart`, `weather_card_test.dart`, `movement_form_test.dart`, `navigation_test.dart` |
+| **Total unitarias + widget** | **250** | `flutter test --coverage` → **`2 636 / 3 050` líneas = `86.43 %`** (Dominio `95.49 %`, Presentación `91.53 %`, Core/App `94.23 %`, Datos `60.22 %`) |
+| Integración (`integration_test/app_test.dart`) | **1** | Flujo acceso → billetera → panel (`IntegrationTestWidgetsFlutterBinding`; requiere dispositivo/emulador Android conectado) |
+
+### Documentos de D5
+
+- **Cobertura:** [docs/cobertura.md](docs/cobertura.md) (`flutter test --coverage` → `86.43 %`).
+- **Rendimiento:** [docs/informe_rendimiento.md](docs/informe_rendimiento.md) (`dart run tool/benchmark_dashboard.dart`: `8.03 ms` para 1 000 movs, `9.07 ms` para 10 000 movs; `RepaintBoundary` en gráficas; decisión fundamentada de no usar `compute`).
+- **Seguridad y ofuscación:** [docs/seguridad.md](docs/seguridad.md) (checklist Firebase + OWASP MASVS, 30/30 reglas en emulador, 0 secretos en 84 commits, compilación ofuscada con `--obfuscate --split-debug-info=build/symbols` y 3 hallazgos priorizados).
+
+### Retos de la Sesión 9
+
+| Reto | Comando / Decisión | Pruebas |
+|---|---|---|
+| 1. Pruebas de reglas automatizadas | `firebase emulators:exec --only auth,firestore "python tool/verify_firestore_rules.py"` (30/30 casos reales en emulador sin tocar producción) + verificación estática de `firestore.rules`. | `test/s9_reto1_firestore_rules_test.dart` |
+| 2. Benchmark de cálculo del panel | `dart run tool/benchmark_dashboard.dart` sobre 1 000 y 10 000 movimientos comparando hilo principal (`8.03 ms` / `9.07 ms`) frente a `Isolate.run` (`8.47 ms` / `11.38 ms`): `compute` no aporta en este volumen. | `test/s9_reto2_dashboard_benchmark_test.dart` |
+| 3. Escaneo de secretos | `python tool/scan_secrets.py` sobre los 199 archivos rastreados y los 84 commits del historial completo: `0` hallazgos. | `test/s9_reto3_secret_scan_test.dart` |
+
+### Lista de verificación de D5 (Sesión 9)
+
+- [x] Suite de 250 pruebas unitarias/widget en verde (10 nuevas del taller + 7 de retos).
+- [x] 1 prueba de integración en `integration_test/app_test.dart` (entorno documentado).
+- [x] Cobertura generada y explicada en `docs/cobertura.md` (`86.43 %`).
+- [x] Informe de rendimiento con benchmark reproducible y optimizaciones en `docs/informe_rendimiento.md`.
+- [x] Checklist de seguridad, reglas verificadas (30/30) y escaneo de secretos (`0` hallazgos) en `docs/seguridad.md`.
+- [x] Ofuscación probada (`--obfuscate --split-debug-info=build/symbols`) y documentada.
+- [x] Revisión por pares y 3 hallazgos priorizados registrados.
+- [x] `flutter analyze` sin observaciones y README actualizado.
 
 ## Sesión 8 — Panel, gráficas y avance del proyecto (cierre de D4 y E3)
 
